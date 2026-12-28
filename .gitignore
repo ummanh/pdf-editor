@@ -1,0 +1,9 @@
+node_modules/
+dist/
+setup/
+mac/
+*.log
+
+# Kişisel belgeler yanlışlıkla yüklenmesin
+*.pdf
+*.xlsx

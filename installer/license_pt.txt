@@ -1,0 +1,17 @@
+﻿PDF EDITOR - LICENÇA E INFORMAÇÕES
+
+1. Uso
+O PDF Editor é um programa para ver e editar arquivos PDF. Recomendamos usá-lo apenas em documentos que você tem o direito de editar. Você é responsável pelas alterações que fizer.
+
+2. Privacidade
+O programa não coleta dados pessoais. Seus arquivos PDF são processados no seu computador e não são enviados para a internet. Suas configurações, a lista de arquivos recentes, as imagens de assinatura e carimbo que você adicionar e uma cópia temporária das alterações não salvas ficam somente no seu computador.
+
+3. Cópias de segurança e senhas
+Guarde uma cópia dos documentos importantes antes de editá-los. Se você esquecer a senha de um PDF, o programa não poderá recuperá-la.
+
+4. Responsabilidade
+O programa é fornecido no estado em que se encontra, sem garantia de que funcione perfeitamente com todos os arquivos PDF. Na medida permitida por lei, não se aceita responsabilidade por perda de dados ou danos decorrentes do uso.
+
+5. Componentes de código aberto
+O PDF Editor é um software livre distribuído sob a licença GNU AGPL 3.0 (ou versão posterior). De acordo com essa licença, você pode usar, compartilhar e modificar o programa. O código-fonte está na página em que o programa é publicado. O texto completo da licença está em resources\LICENSE, na pasta do programa.
+O programa inclui estes softwares de código aberto: MuPDF (GNU AGPL 3.0), Tesseract OCR e tesseract.js (Apache 2.0), Electron (MIT) e componentes do Chromium. Eles seguem suas próprias licenças. Estes termos não limitam os direitos que essas licenças concedem a você.

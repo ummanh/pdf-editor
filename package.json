@@ -1,0 +1,27 @@
+{
+  "name": "pdf-editor",
+  "productName": "PDF Editor",
+  "version": "2.1.1",
+  "description": "Kolay PDF düzenleyici",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/",
+    "icons": "electron icons.cjs",
+    "build": "node build.js",
+    "mac": "npm run build && node mac.js",
+    "setup": "npm run build && electron-builder --win nsis --x64 --prepackaged \"dist/PDF Editor-win32-x64\" --config setup.json"
+  },
+  "dependencies": {
+    "mupdf": "^1.28.6",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "PDF Editor",
+  "license": "AGPL-3.0-or-later"
+}

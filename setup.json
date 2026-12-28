@@ -1,0 +1,25 @@
+{
+  "appId": "local.pdfeditor.app",
+  "productName": "PDF Editor",
+  "electronVersion": "45.8.2",
+  "directories": { "output": "setup" },
+  "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "assets/icon.ico" },
+  "nsis": {
+    "oneClick": false,
+    "include": "installer.nsh",
+    "installerIcon": "assets/icon.ico",
+    "uninstallerIcon": "assets/icon.ico",
+    "installerSidebar": "assets/sidebar.bmp",
+    "uninstallerSidebar": "assets/sidebar.bmp",
+    "perMachine": false,
+    "allowElevation": false,
+    "allowToChangeInstallationDirectory": false,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "PDF Editor",
+    "installerLanguages": ["tr_TR", "en_US", "ru_RU", "uk_UA", "de_DE", "fr_FR", "es_ES", "it_IT", "pt_BR", "pl_PL"],
+    "displayLanguageSelector": true,
+    "artifactName": "PDF-Editor-Setup-${version}.${ext}"
+  },
+  "publish": null
+}

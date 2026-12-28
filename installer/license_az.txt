@@ -1,0 +1,17 @@
+﻿PDF EDITOR - LİSENZİYA VƏ MƏLUMAT
+
+1. İstifadə
+PDF Editor PDF fayllarına baxmaq və onları düzəltmək üçün hazırlanmış proqramdır. Yalnız düzəltmək hüququnuz olan sənədlərdə istifadə etməyinizi tövsiyə edirik. Sənədlərdə etdiyiniz dəyişikliklərə görə məsuliyyət sizə aiddir.
+
+2. Məxfilik
+Proqram şəxsi məlumatlarınızı toplamır. PDF fayllarınız kompüterinizdə işlənir və internetə göndərilmir. Ayarlarınız, son açılan faylların siyahısı, əlavə etdiyiniz imza və möhür şəkilləri, eləcə də yadda saxlanmamış dəyişikliklərin müvəqqəti nüsxəsi yalnız kompüterinizdə saxlanılır.
+
+3. Ehtiyat nüsxə və şifrələr
+Vacib sənədləri düzəltməzdən əvvəl surətini saxlayın. PDF-ə qoyduğunuz şifrəni unutsanız, proqram onu bərpa edə bilməz.
+
+4. Məsuliyyət
+Proqram olduğu kimi təqdim edilir; hər PDF faylında qüsursuz işləyəcəyinə zəmanət verilmir. Qanunun icazə verdiyi həddə, istifadədən yaranan məlumat itkisi və zərərlərə görə məsuliyyət daşınmır.
+
+5. Açıq mənbəli hissələr
+PDF Editor azad proqramdır və GNU AGPL 3.0 (və ya daha yeni versiyası) lisenziyası ilə yayılır. Bu lisenziyaya əməl edərək proqramdan istifadə edə, onu paylaşa və dəyişə bilərsiniz. Mənbə kodu proqramın yayımlandığı səhifədədir. Lisenziyanın tam mətni proqram qovluğundakı resources\LICENSE faylındadır.
+Proqrama bu açıq mənbəli proqramlar daxildir: MuPDF (GNU AGPL 3.0), Tesseract OCR və tesseract.js (Apache 2.0), Electron (MIT) və Chromium hissələri. Onlar öz lisenziyalarına tabedir. Bu şərtlər həmin lisenziyaların sizə verdiyi hüquqları məhdudlaşdırmır.

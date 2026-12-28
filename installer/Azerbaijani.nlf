@@ -1,0 +1,191 @@
+﻿# Header, don't edit
+NLF v6
+# Start editing here
+# Language ID
+1068
+# Font and size - dash (-) means default
+-
+-
+# Codepage - dash (-) means ASCII code page
+-
+# RTL - anything else than RTL means LTR
+-
+# Translation by ..... (any credits should go here)
+# ^Branding
+Nullsoft Install System %s
+# ^SetupCaption
+$(^Name) quraşdırılması
+# ^UninstallCaption
+$(^Name) silinməsi
+# ^LicenseSubCaption
+: İstifadə şərtləri
+# ^ComponentsSubCaption
+: Quraşdırma seçimləri
+# ^DirSubCaption
+: Quraşdırma qovluğu
+# ^InstallingSubCaption
+: Quraşdırılır
+# ^CompletedSubCaption
+: Tamamlandı
+# ^UnComponentsSubCaption
+: Silmə seçimləri
+# ^UnDirSubCaption
+: Silinəcək qovluq
+# ^ConfirmSubCaption
+: Təsdiq
+# ^UninstallingSubCaption
+: Silinir
+# ^UnCompletedSubCaption
+: Tamamlandı
+# ^BackBtn
+< &Geri
+# ^NextBtn
+&Növbəti >
+# ^AgreeBtn
+&Qəbul edirəm
+# ^AcceptBtn
+Şərtləri &qəbul edirəm
+# ^DontAcceptBtn
+Şərtləri qəbul &etmirəm
+# ^InstallBtn
+&Quraşdır
+# ^UninstallBtn
+&Sil
+# ^CancelBtn
+Ləğv et
+# ^CloseBtn
+&Bağla
+# ^BrowseBtn
+&Seç...
+# ^ShowDetailsBtn
+&Təfərrüatlar
+# ^ClickNext
+Davam etmək üçün Növbəti düyməsini basın.
+# ^ClickInstall
+Quraşdırmağa başlamaq üçün Quraşdır düyməsini basın.
+# ^ClickUninstall
+Silməyə başlamaq üçün Sil düyməsini basın.
+# ^Name
+Ad
+# ^Completed
+Tamamlandı
+# ^LicenseText
+$(^NameDA) quraşdırmazdan əvvəl şərtləri oxuyun. Razısınızsa, Qəbul edirəm düyməsini basın.
+# ^LicenseTextCB
+Please review the license agreement before installing $(^NameDA). If you accept all terms of the agreement, click the check box below. $_CLICK
+# ^LicenseTextRB
+Please review the license agreement before installing $(^NameDA). If you accept all terms of the agreement, select the first option below. $_CLICK
+# ^UnLicenseText
+Please review the license agreement before uninstalling $(^NameDA). If you accept all terms of the agreement, click I Agree.
+# ^UnLicenseTextCB
+Please review the license agreement before uninstalling $(^NameDA). If you accept all terms of the agreement, click the check box below. $_CLICK
+# ^UnLicenseTextRB
+Please review the license agreement before uninstalling $(^NameDA). If you accept all terms of the agreement, select the first option below. $_CLICK
+# ^Custom
+Custom
+# ^ComponentsText
+Check the components you want to install and uncheck the components you don't want to install. $_CLICK
+# ^ComponentsSubText1
+Select the type of install:
+# ^ComponentsSubText2_NoInstTypes
+Select components to install:
+# ^ComponentsSubText2
+Or, select the optional components you wish to install:
+# ^UnComponentsText
+Check the components you want to uninstall and uncheck the components you don't want to uninstall. $_CLICK
+# ^UnComponentsSubText1
+Select the type of uninstall:
+# ^UnComponentsSubText2_NoInstTypes
+Select components to uninstall:
+# ^UnComponentsSubText2
+Or, select the optional components you wish to uninstall:
+# ^DirText
+$(^NameDA) aşağıdakı qovluğa quraşdırılacaq. Başqa qovluq üçün Seç düyməsini basın. $_CLICK
+# ^DirSubText
+Quraşdırma qovluğu
+# ^DirBrowseText
+$(^NameDA) üçün qovluq seçin:
+# ^UnDirText
+$(^NameDA) aşağıdakı qovluqdan silinəcək. $_CLICK
+# ^UnDirSubText
+""
+# ^UnDirBrowseText
+$(^NameDA) silinəcək qovluğu seçin:
+# ^SpaceAvailable
+"Boş yer: "
+# ^SpaceRequired
+"Lazım olan yer: "
+# ^UninstallingText
+$(^NameDA) aşağıdakı qovluqdan silinəcək. $_CLICK
+# ^UninstallingSubText
+Silinən yer:
+# ^FileError
+Fayl yazmaq üçün açılmadı: \r\n\r\n$0\r\n\r\nDayandırmaq üçün Abort,\r\ntəkrar yoxlamaq üçün Retry,\r\nbu faylı ötürmək üçün Ignore düyməsini basın.
+# ^FileError_NoIgnore
+Fayl yazmaq üçün açılmadı: \r\n\r\n$0\r\n\r\nTəkrar yoxlamaq üçün Retry,\r\ndayandırmaq üçün Cancel düyməsini basın.
+# ^CantWrite
+"Yazıla bilmir: "
+# ^CopyFailed
+Kopyalama alınmadı
+# ^CopyTo
+"Kopyalanır: "
+# ^Registering
+"Registering: "
+# ^Unregistering
+"Unregistering: "
+# ^SymbolNotFound
+"Could not find symbol: "
+# ^CouldNotLoad
+"Could not load: "
+# ^CreateFolder
+"Qovluq yaradılır: "
+# ^CreateShortcut
+"Qısayol yaradılır: "
+# ^CreatedUninstaller
+"Silmə proqramı yaradıldı: "
+# ^Delete
+"Fayl silinir: "
+# ^DeleteOnReboot
+"Yenidən başlayanda silinəcək: "
+# ^ErrorCreatingShortcut
+"Qısayol yaradılmadı: "
+# ^ErrorCreating
+"Yaradılmadı: "
+# ^ErrorDecompressing
+Fayllar açılmadı. Quraşdırma faylı zədələnib?
+# ^ErrorRegistering
+Error registering DLL
+# ^ExecShell
+"ExecShell: "
+# ^Exec
+"İcra edilir: "
+# ^Extract
+"Çıxarılır: "
+# ^ErrorWriting
+"Fayl yazılmadı: "
+# ^InvalidOpcode
+Installer corrupted: invalid opcode
+# ^NoOLE
+"No OLE for: "
+# ^OutputFolder
+"Qovluq: "
+# ^RemoveFolder
+"Qovluq silinir: "
+# ^RenameOnReboot
+"Rename on reboot: "
+# ^Rename
+"Adı dəyişilir: "
+# ^Skipped
+"Ötürüldü: "
+# ^CopyDetails
+Təfərrüatları kopyala
+# ^LogInstall
+Log install process
+# ^Byte
+B
+# ^Kilo
+ K
+# ^Mega
+ M
+# ^Giga
+ G

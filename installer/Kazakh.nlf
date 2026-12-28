@@ -1,0 +1,191 @@
+﻿# Header, don't edit
+NLF v6
+# Start editing here
+# Language ID
+1087
+# Font and size - dash (-) means default
+-
+-
+# Codepage - dash (-) means ASCII code page
+-
+# RTL - anything else than RTL means LTR
+-
+# Translation by ..... (any credits should go here)
+# ^Branding
+Nullsoft Install System %s
+# ^SetupCaption
+$(^Name) орнату
+# ^UninstallCaption
+$(^Name) жою
+# ^LicenseSubCaption
+: Пайдалану шарттары
+# ^ComponentsSubCaption
+: Орнату параметрлері
+# ^DirSubCaption
+: Орнату қалтасы
+# ^InstallingSubCaption
+: Орнатылуда
+# ^CompletedSubCaption
+: Аяқталды
+# ^UnComponentsSubCaption
+: Жою параметрлері
+# ^UnDirSubCaption
+: Жойылатын қалта
+# ^ConfirmSubCaption
+: Растау
+# ^UninstallingSubCaption
+: Жойылуда
+# ^UnCompletedSubCaption
+: Аяқталды
+# ^BackBtn
+< &Артқа
+# ^NextBtn
+&Келесі >
+# ^AgreeBtn
+&Қабылдау
+# ^AcceptBtn
+Шарттарды &қабылдаймын
+# ^DontAcceptBtn
+Шарттарды қабылда&маймын
+# ^InstallBtn
+&Орнату
+# ^UninstallBtn
+&Жою
+# ^CancelBtn
+Бас тарту
+# ^CloseBtn
+&Жабу
+# ^BrowseBtn
+&Шолу...
+# ^ShowDetailsBtn
+&Мәліметтер
+# ^ClickNext
+Жалғастыру үшін «Келесі» түймесін басыңыз.
+# ^ClickInstall
+Орнатуды бастау үшін «Орнату» түймесін басыңыз.
+# ^ClickUninstall
+Жоюды бастау үшін «Жою» түймесін басыңыз.
+# ^Name
+Атауы
+# ^Completed
+Аяқталды
+# ^LicenseText
+$(^NameDA) орнатпас бұрын шарттарды оқыңыз. Келіссеңіз, «Қабылдау» түймесін басыңыз.
+# ^LicenseTextCB
+Please review the license agreement before installing $(^NameDA). If you accept all terms of the agreement, click the check box below. $_CLICK
+# ^LicenseTextRB
+Please review the license agreement before installing $(^NameDA). If you accept all terms of the agreement, select the first option below. $_CLICK
+# ^UnLicenseText
+Please review the license agreement before uninstalling $(^NameDA). If you accept all terms of the agreement, click I Agree.
+# ^UnLicenseTextCB
+Please review the license agreement before uninstalling $(^NameDA). If you accept all terms of the agreement, click the check box below. $_CLICK
+# ^UnLicenseTextRB
+Please review the license agreement before uninstalling $(^NameDA). If you accept all terms of the agreement, select the first option below. $_CLICK
+# ^Custom
+Custom
+# ^ComponentsText
+Check the components you want to install and uncheck the components you don't want to install. $_CLICK
+# ^ComponentsSubText1
+Select the type of install:
+# ^ComponentsSubText2_NoInstTypes
+Select components to install:
+# ^ComponentsSubText2
+Or, select the optional components you wish to install:
+# ^UnComponentsText
+Check the components you want to uninstall and uncheck the components you don't want to uninstall. $_CLICK
+# ^UnComponentsSubText1
+Select the type of uninstall:
+# ^UnComponentsSubText2_NoInstTypes
+Select components to uninstall:
+# ^UnComponentsSubText2
+Or, select the optional components you wish to uninstall:
+# ^DirText
+$(^NameDA) келесі қалтаға орнатылады. Басқа қалта таңдау үшін «Шолу» түймесін басыңыз. $_CLICK
+# ^DirSubText
+Орнату қалтасы
+# ^DirBrowseText
+$(^NameDA) үшін қалта таңдаңыз:
+# ^UnDirText
+$(^NameDA) келесі қалтадан жойылады. $_CLICK
+# ^UnDirSubText
+""
+# ^UnDirBrowseText
+$(^NameDA) жойылатын қалтаны таңдаңыз:
+# ^SpaceAvailable
+"Бос орын: "
+# ^SpaceRequired
+"Қажетті орын: "
+# ^UninstallingText
+$(^NameDA) келесі қалтадан жойылады. $_CLICK
+# ^UninstallingSubText
+Жойылатын жері:
+# ^FileError
+Файлды жазу үшін ашу мүмкін болмады: \r\n\r\n$0\r\n\r\nТоқтату үшін Abort,\r\nқайталау үшін Retry,\r\nбұл файлды өткізіп жіберу үшін Ignore түймесін басыңыз.
+# ^FileError_NoIgnore
+Файлды жазу үшін ашу мүмкін болмады: \r\n\r\n$0\r\n\r\nҚайталау үшін Retry,\r\nтоқтату үшін Cancel түймесін басыңыз.
+# ^CantWrite
+"Жазу мүмкін емес: "
+# ^CopyFailed
+Көшіру сәтсіз аяқталды
+# ^CopyTo
+"Көшірілуде: "
+# ^Registering
+"Registering: "
+# ^Unregistering
+"Unregistering: "
+# ^SymbolNotFound
+"Could not find symbol: "
+# ^CouldNotLoad
+"Could not load: "
+# ^CreateFolder
+"Қалта жасалуда: "
+# ^CreateShortcut
+"Таңбаша жасалуда: "
+# ^CreatedUninstaller
+"Жою бағдарламасы жасалды: "
+# ^Delete
+"Файл өшірілуде: "
+# ^DeleteOnReboot
+"Қайта іске қосқанда өшіріледі: "
+# ^ErrorCreatingShortcut
+"Таңбаша жасалмады: "
+# ^ErrorCreating
+"Жасалмады: "
+# ^ErrorDecompressing
+Файлдар ашылмады. Орнату файлы бүлінген бе?
+# ^ErrorRegistering
+Error registering DLL
+# ^ExecShell
+"ExecShell: "
+# ^Exec
+"Орындалуда: "
+# ^Extract
+"Шығарылуда: "
+# ^ErrorWriting
+"Файл жазылмады: "
+# ^InvalidOpcode
+Installer corrupted: invalid opcode
+# ^NoOLE
+"No OLE for: "
+# ^OutputFolder
+"Қалта: "
+# ^RemoveFolder
+"Қалта өшірілуде: "
+# ^RenameOnReboot
+"Rename on reboot: "
+# ^Rename
+"Атауы өзгертілуде: "
+# ^Skipped
+"Өткізілді: "
+# ^CopyDetails
+Мәліметтерді көшіру
+# ^LogInstall
+Log install process
+# ^Byte
+B
+# ^Kilo
+ K
+# ^Mega
+ M
+# ^Giga
+ G
