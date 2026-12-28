@@ -99,6 +99,7 @@ export class PdfEditor {
     this.doc?.destroy();
     this.doc = doc;
     this.fontCache = new Map(); // Yazı tipi nesneleri belgeye bağlı
+    this.usedGlyphs = new Map(); // yazı tipi nesnesinin numarası → kullanılan glif → karakter
   }
 
   #snapshot() {
@@ -806,6 +807,10 @@ export class PdfEditor {
     const usable = (entry) => {
       if (![...text].every((c) => entry.gid(c) > 0)) return null;
       entry.ref ??= this.doc.addFont(entry.font);
+      // addFont aynı yazı tipi için aynı nesneyi verir; önceki yazıların harfleri eşlemeden silinmesin
+      const id = entry.ref.asIndirect();
+      if (!this.usedGlyphs.has(id)) this.usedGlyphs.set(id, new Map());
+      entry.used = this.usedGlyphs.get(id);
       this.fontsAdded = true;
       return entry;
     };
@@ -815,14 +820,14 @@ export class PdfEditor {
       let entry = this.fontCache.get(key);
       if (!entry) {
         const font = new mupdf.Font(psName, fontBytes(file), subfont);
-        entry = { font, gid: (c) => font.encodeCharacter(c.codePointAt(0)), ref: null, used: new Map() };
+        entry = { font, gid: (c) => font.encodeCharacter(c.codePointAt(0)), ref: null };
         this.fontCache.set(key, entry);
       }
       return usable(entry);
     };
     const embedded = () => glyphs && usable({
       font: glyphs.font, gid: (c) => (c === "\u00a0" ? glyphs.map.get(" ") : null) ?? glyphs.map.get(c) ?? 0,
-      ref: null, used: new Map(),
+      ref: null,
     });
     const first = (list) => {
       for (const f of list) {

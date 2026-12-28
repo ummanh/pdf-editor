@@ -22,17 +22,39 @@
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m4 18 6-5 3 2.5 3-3 5 4.5"/></symbol>
   <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M3 17c3-1 6-12 9-12 2.5 0-2 10 0 10s2-4 4-4 .5 4 2 4h3M3 21h18"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M4 4v16M8 7h12v3H8zM8 14h7v3H8z"/></symbol>
+  <symbol id="i-center" viewBox="0 0 24 24"><path d="M12 3v18M5 7h14v3H5zM8 14h8v3H8z"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
 </svg>
 <div id="app">
   <header>
-    <button id="open" class="icon" data-tip="open"><svg><use href="#i-open"/></svg></button>
+    <button id="close" class="icon doc" data-tip="close"><svg><use href="#i-close"/></svg></button>
     <h1 id="name">PDF Editor</h1>
-    <button id="undo" class="icon" data-tip="undo" disabled hidden><svg><use href="#i-undo"/></svg></button>
-    <button id="redo" class="icon" data-tip="redo" disabled hidden><svg><use href="#i-redo"/></svg></button>
+    <button id="undo" class="icon doc" data-tip="undo" disabled><svg><use href="#i-undo"/></svg></button>
+    <button id="redo" class="icon doc" data-tip="redo" disabled><svg><use href="#i-redo"/></svg></button>
     <button id="settings" class="icon" data-tip="settings"><svg><use href="#i-settings"/></svg></button>
   </header>
+
+    <div id="findbar" class="panel" hidden>
+    <div>
+      <input id="findQuery" data-hint="find.query" spellcheck="false">
+      <output id="findCount"></output>
+      <button id="findPrev" data-tip="find.prev" data-key="Shift+Enter">↑</button>
+      <button id="findNext" data-tip="find.next" data-key="Enter">↓</button>
+      <button id="findClose" data-tip="close" data-key="Esc">✕</button>
+    </div>
+    <div>
+      <input id="findWith" data-hint="find.with" spellcheck="false">
+      <button id="findOne" data-t="find.one"></button>
+      <button id="findAll" data-t="find.all"></button>
+    </div>
+    <label><input id="findCase" type="checkbox"> <span data-t="find.case"></span></label>
+  </div>
 
   <main id="view">
     <section id="home">
@@ -40,22 +62,33 @@
       <h2 data-t="empty.title"></h2>
       <p data-t="empty.text"></p>
       <button id="open2" class="primary big" data-t="empty.button"></button>
+      <button id="fromImages2" class="big" data-t="fromImages"></button>
+      <section id="recent" hidden>
+        <div><h3 data-t="recent"></h3><button id="recentClear" data-t="recent.clear"></button></div>
+        <ul id="recentList"></ul>
+      </section>
       <p class="soft" data-t="m.private"></p>
       <button id="install" data-t="m.install" hidden></button>
       <p id="installIos" class="soft" data-t="m.installIos" hidden></p>
     </section>
   </main>
 
-  <footer hidden>
+  <footer class="doc">
     <nav id="tools">
       <button id="add"><svg><use href="#i-text"/></svg><span data-t="add"></span></button>
       <button id="addImage"><svg><use href="#i-image"/></svg><span data-t="addImage"></span></button>
       <button id="stamp"><svg><use href="#i-stamp"/></svg><span data-t="stamp"></span></button>
+      <button id="more"><svg><use href="#i-more"/></svg><span data-t="more"></span></button>
       <button id="save"><svg><use href="#i-save"/></svg><span data-t="save"></span></button>
     </nav>
 
     <form id="editor" hidden>
-      <div id="fieldBox"></div>
+      <div id="fieldRow">
+        <button type="button" id="cancel" class="icon" data-tip="cancel"><svg><use href="#i-close"/></svg></button>
+        <div id="fieldBox"></div>
+        <button type="button" id="next" class="icon" data-tip="find.next"><svg><use href="#i-next"/></svg></button>
+        <button class="primary icon" data-tip="ok"><svg><use href="#i-check"/></svg></button>
+      </div>
       <div id="style">
         <div id="sizeBox">
           <button type="button" id="smaller" class="icon" data-tip="m.smaller"><svg><use href="#i-minus"/></svg></button>
@@ -66,23 +99,26 @@
         <button type="button" id="bold" class="toggle" aria-pressed="false" data-tip="bold"><b>B</b></button>
         <select id="align" data-hint="align"><option value="left" data-t="align.left"></option><option value="center" data-t="align.center"></option><option value="right" data-t="align.right"></option></select>
       </div>
-      <div class="actions">
+      <div class="scroll">
         <button type="button" id="move" data-t="m.move"></button>
         <button type="button" id="del" data-t="delete"></button>
-        <span class="grow"></span>
-        <button type="button" id="cancel" data-t="cancel"></button>
-        <button type="button" id="next" data-t="find.next"></button>
-        <button class="primary" data-t="ok"></button>
+        <button type="button" id="rowAdd" data-t="row.add"></button>
+        <button type="button" id="rowDel" data-t="row.del"></button>
+        <button type="button" id="unmark" data-t="unmark"></button>
       </div>
     </form>
 
     <div id="selbar" hidden>
-      <p id="selHint" data-t="m.moveHint"></p>
-      <div class="actions">
+      <div class="line"><p id="selHint"></p><button id="selClose" class="primary icon" data-tip="ok"><svg><use href="#i-check"/></svg></button></div>
+      <div id="arrange">
+        <button data-arrange="left" class="icon" data-tip="arr.left"><svg><use href="#i-left"/></svg></button><button data-arrange="center" class="icon" data-tip="arr.center"><svg><use href="#i-center"/></svg></button><button data-arrange="right" class="icon flip" data-tip="arr.right"><svg><use href="#i-left"/></svg></button>
+        <button data-arrange="top" class="icon turn" data-tip="arr.top"><svg><use href="#i-left"/></svg></button><button data-arrange="middle" class="icon turn" data-tip="arr.middle"><svg><use href="#i-center"/></svg></button><button data-arrange="bottom" class="icon turnback" data-tip="arr.bottom"><svg><use href="#i-left"/></svg></button>
+      </div>
+      <div class="scroll">
         <button id="selReplace" data-t="img.replace"></button>
+        <button id="selPrice" data-t="prices"></button>
         <button id="selDelete" data-t="delete"></button>
-        <span class="grow"></span>
-        <button id="selClose" class="primary" data-t="ok"></button>
+        <button id="selMore" class="toggle" aria-pressed="false" data-t="m.selectMore"></button>
       </div>
     </div>
 
@@ -90,12 +126,145 @@
       <p data-t="m.tapAdd"></p>
       <button id="addCancel" data-t="cancel"></button>
     </div>
+
+    <div id="drawbar" hidden>
+      <div class="line"><p><b id="drawTitle"></b> <span data-t="draw.hint"></span></p><button id="drawClose" class="primary icon" data-tip="ok"><svg><use href="#i-check"/></svg></button></div>
+      <div id="drawStyle">
+        <input id="drawColor" type="color" data-hint="color">
+        <label id="drawWidthBox"><span data-t="thickness"></span> <input id="drawWidth" type="number" min="0.25" max="40" step="0.25" value="1.5" inputmode="decimal"></label>
+        <select id="coverColor" data-hint="cover.color"><option value="auto" data-t="cover.auto"></option><option value="#ffffff" data-t="cover.white"></option><option value="#000000" data-t="cover.black"></option></select>
+      </div>
+    </div>
   </footer>
+
+  <section id="pagesPanel" hidden>
+    <div class="line"><h2 data-t="pages"></h2><button id="pagesClose" class="primary icon" data-tip="ok"><svg><use href="#i-check"/></svg></button></div>
+    <p id="pagesHint" role="status"></p>
+    <div id="thumbs"></div>
+    <div id="pgTools">
+      <div><button id="pgEarlier" class="icon back" data-tip="m.earlier"><svg><use href="#i-next"/></svg></button><button id="pgLater" class="icon" data-tip="m.later"><svg><use href="#i-next"/></svg></button><button id="pgLeft" class="icon" data-tip="pg.left"><svg><use href="#i-undo"/></svg></button><button id="pgRight" class="icon" data-tip="pg.right"><svg><use href="#i-redo"/></svg></button><button id="pgDelete" data-t="delete"></button></div>
+      <div class="scroll"><button id="pgInsert" data-t="pg.insert"></button><button id="pgBlank" data-t="pg.blank"></button><button id="pgExtract" data-t="pg.extract"></button></div>
+    </div>
+  </section>
 </div>
+<div id="printout"></div>
 
 <input id="pdfFile" type="file" accept="application/pdf,.pdf" hidden>
 <input id="imgFile" type="file" accept="image/*" hidden>
 <input id="stampFile" type="file" accept="image/*" hidden>
+<input id="logoFile" type="file" accept="image/*" hidden>
+<input id="pagesFile" type="file" accept="image/*" multiple hidden>
+<input id="insertFile" type="file" accept="application/pdf,.pdf" multiple hidden>
+<input id="excelFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+
+<dialog id="moreDialog">
+  <h2 data-t="m.gPrice"></h2>
+  <div><button type="button" id="prices" data-t="prices"></button><button type="button" id="find" data-t="find"></button><button type="button" id="excelOut" data-t="excel.out"></button><button type="button" id="excelIn" data-t="excel.in"></button></div>
+  <h2 data-t="m.gDraw"></h2>
+  <div><button type="button" data-mode="line" data-t="line"></button><button type="button" data-mode="rect" data-t="rect"></button><button type="button" data-mode="highlight" data-t="highlight"></button><button type="button" data-mode="cover" data-t="cover"></button><button type="button" id="multi" data-t="m.selectMore"></button></div>
+  <h2 data-t="m.gDoc"></h2>
+  <div><button type="button" id="pagesOpen" data-t="pages"></button><button type="button" id="marks" data-t="marks"></button><button type="button" id="ocr" data-t="ocr"></button><button type="button" id="password" data-t="password"></button></div>
+  <h2 data-t="m.gFile"></h2>
+  <div><button type="button" id="open" data-t="empty.button"></button><button type="button" id="print" data-t="print"></button><button type="button" id="shrink" data-t="shrink"></button><button type="button" id="toImage" data-t="toImage"></button><button type="button" id="fromImages" data-t="fromImages"></button></div>
+  <menu><button type="button" data-t="close"></button></menu>
+</dialog>
+
+<dialog id="outDialog"><form method="dialog">
+  <h2 data-t="m.out"></h2>
+  <p id="outText"></p>
+  <div class="stack">
+    <button type="button" id="outShare" class="primary big" data-t="m.share"></button>
+    <button type="button" id="outSave" class="big" data-t="m.download"></button>
+    <button value="" data-t="close"></button>
+  </div>
+</form></dialog>
+
+<dialog id="priceDialog"><form method="dialog">
+  <h2 data-t="price.title"></h2>
+  <fieldset><legend data-t="price.which"></legend><div id="priceScope"></div></fieldset>
+  <div class="grid">
+    <select id="priceSign" data-hint="price.amount"><option value="1" data-t="price.up"></option><option value="-1" data-t="price.down"></option></select>
+    <select id="priceTo" data-hint="price.to" hidden></select>
+    <input id="priceAmount" inputmode="decimal" value="10" data-hint="price.amount">
+    <select id="priceMode" data-hint="price.by"><option value="add" data-t="price.add"></option><option value="percent" data-t="price.percent"></option><option value="rate" data-t="price.rate"></option></select>
+    <label for="priceRound" data-t="price.round"></label>
+    <select id="priceRound"><option value="none" data-t="price.round.none"></option><option value="5" data-t="price.round.5"></option><option value="9" data-t="price.round.9"></option></select>
+  </div>
+  <p id="priceRateHint" data-t="price.rateHint" hidden></p>
+  <p id="priceCount" role="status"></p>
+  <div id="priceList"></div>
+  <menu><button value="" formnovalidate data-t="cancel"></button><button id="priceOk" value="ok" class="primary" data-t="apply"></button></menu>
+</form></dialog>
+<dialog id="ocrDialog"><form method="dialog">
+  <h2 data-t="ocr.title"></h2>
+  <p data-t="ocr.text"></p>
+  <label><input type="radio" name="ocrScope" value="page" checked> <span data-t="ocr.page"></span></label>
+  <label><input type="radio" name="ocrScope" value="all"> <span data-t="ocr.all"></span></label>
+  <fieldset><legend data-t="ocr.langs"></legend><p data-t="ocr.langs.tip"></p><div id="ocrLangs" class="columns"></div></fieldset>
+  <menu><button value="" data-t="cancel"></button><button value="ok" class="primary" data-t="ocr.start"></button></menu>
+</form></dialog>
+<dialog id="passDialog"><form method="dialog">
+  <h2 data-t="pass.title"></h2>
+  <p data-t="pass.text"></p>
+  <label class="field"><span data-t="pass.new"></span><input id="passNew" type="password"></label>
+  <label class="field"><span data-t="pass.again"></span><input id="passAgain" type="password"></label>
+  <p id="passError" class="bad" role="alert"></p>
+  <menu><button id="passRemove" type="button" data-t="pass.remove"></button><button type="button" id="passCancel" data-t="cancel"></button><button id="passOk" type="submit" class="primary" data-t="pass.set"></button></menu>
+</form></dialog>
+<dialog id="excelDialog" class="wide"><form method="dialog">
+  <h2 data-t="excel.title"></h2>
+  <p data-t="excel.text"></p>
+  <p id="excelCount" role="status"></p>
+  <table id="excelList"></table>
+  <details id="excelProblems"><summary></summary><ul></ul></details>
+  <menu><button value="" data-t="cancel"></button><button id="excelOk" value="ok" class="primary" data-t="apply"></button></menu>
+</form></dialog>
+<dialog id="marksDialog"><form method="dialog">
+  <h2 data-t="marks"></h2>
+  <p data-t="marks.text"></p>
+  <div id="markKinds">
+    <label><input type="radio" name="markKind" value="text" checked> <span data-t="marks.kind.text"></span></label>
+    <label><input type="radio" name="markKind" value="logo"> <span data-t="marks.kind.logo"></span></label>
+    <label><input type="radio" name="markKind" value="number"> <span data-t="marks.kind.number"></span></label>
+  </div>
+  <label class="field" data-for="text"><span data-t="marks.word"></span><input id="markText" maxlength="60" spellcheck="false"></label>
+  <label class="field" data-for="text"><span data-t="color"></span><input id="markColor" type="color" value="#c01818"></label>
+  <div class="field" data-for="logo"><span data-t="marks.file"></span><span id="markLogoBox"><button id="markLogo" type="button" data-t="stamp.add"></button><img id="markLogoImg" alt="" hidden></span></div>
+  <label class="field" data-for="logo"><span data-t="marks.width"></span><input id="markWidth" type="number" min="3" max="100" value="15"></label>
+  <label class="field" data-for="text logo"><span data-t="marks.opacity"></span><input id="markOpacity" type="range" min="5" max="100" step="5" value="20"></label>
+  <label class="field" data-for="logo number"><span data-t="marks.pos"></span><select id="markPos">
+    <option value="top-left" data-t="pos.top-left"></option><option value="top-center" data-t="pos.top-center"></option><option value="top-right" data-t="pos.top-right"></option>
+    <option value="center" data-t="pos.center"></option>
+    <option value="bottom-left" data-t="pos.bottom-left"></option><option value="bottom-center" data-t="pos.bottom-center"></option><option value="bottom-right" data-t="pos.bottom-right"></option>
+  </select></label>
+  <label class="field" data-for="number"><span data-t="size"></span><input id="markSize" type="number" min="6" max="40" value="10"></label>
+  <label class="field" data-for="number"><span data-t="marks.start"></span><input id="markStart" type="number" min="0" max="99999" value="1"></label>
+  <label data-for="text"><input id="markFlat" type="checkbox"> <span data-t="marks.flat"></span></label>
+  <label data-for="number"><input id="markTotal" type="checkbox"> <span data-t="marks.total"></span></label>
+  <label data-for="number"><input id="markSkip" type="checkbox"> <span data-t="marks.skip"></span></label>
+  <menu><button id="markRemove" value="remove" formnovalidate data-t="marks.remove"></button><button value="" formnovalidate data-t="cancel"></button><button id="markOk" value="ok" class="primary" data-t="apply"></button></menu>
+</form></dialog>
+<dialog id="shrinkDialog"><form method="dialog">
+  <h2 data-t="shrink"></h2>
+  <p data-t="shrink.text"></p>
+  <label><input type="radio" name="shrinkLevel" value="small"> <span data-t="shrink.small"></span></label>
+  <label><input type="radio" name="shrinkLevel" value="medium" checked> <span data-t="shrink.medium"></span></label>
+  <label><input type="radio" name="shrinkLevel" value="high"> <span data-t="shrink.high"></span></label>
+  <menu><button value="" data-t="cancel"></button><button value="ok" class="primary" data-t="shrink.start"></button></menu>
+</form></dialog>
+<dialog id="imageDialog"><form method="dialog">
+  <h2 data-t="toImage"></h2>
+  <label><input type="radio" name="imageScope" value="page" checked> <span id="imagePage"></span></label>
+  <label><input type="radio" name="imageScope" value="all"> <span data-t="ocr.all"></span></label>
+  <label class="field"><span data-t="toImage.format"></span><select id="imageFormat"><option value="jpg">JPG</option><option value="png">PNG</option></select></label>
+  <label class="field"><span data-t="toImage.dpi"></span><select id="imageDpi"><option value="110" data-t="toImage.screen"></option><option value="250" data-t="toImage.print" selected></option></select></label>
+  <menu><button value="" data-t="cancel"></button><button value="ok" class="primary" data-t="save"></button></menu>
+</form></dialog>
+<dialog id="busyDialog">
+  <p id="busyText"></p>
+  <progress id="busyBar" max="1" value="0"></progress>
+  <menu><button id="busyStop" data-t="cancel"></button></menu>
+</dialog>
 
 <dialog id="saveDialog"><form method="dialog">
   <h2 data-t="save"></h2>
@@ -152,7 +321,7 @@
   <h2 data-t="settings"></h2>
   <label class="field"><span data-t="language"></span><select id="lang"></select></label>
   <p data-t="m.private"></p>
-  <p data-t="about"></p>
+  <p><span id="appVersion"></span>. <span data-t="about"></span></p>
   <p><a href="https://github.com/ummanh/pdf-editor" target="_blank" rel="noopener" data-t="m.source"></a> · <a href="licenses.txt" target="_blank" data-t="licenses"></a></p>
   <menu><button class="primary" data-t="ok"></button></menu>
 </form></dialog>
@@ -161,5 +330,7 @@
 <div id="busy" hidden><div></div></div>
 <script src="pictures.js"></script>
 <script src="app.js"></script>
+<script src="dialogs.js"></script>
+<script src="tools.js"></script>
 </body>
 </html>

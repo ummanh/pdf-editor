@@ -1,5 +1,12 @@
 // Seçilen resim dosyalarını PDF'e hazırlar: biçim çevirme ve imza fotoğrafının zeminini silme. t() sayfanın kendi betiğindedir.
 
+const make = (tag, props = {}, ...kids) => {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...kids);
+  return el;
+};
+const imageUrl = (bytes) => URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
+
 /** JPEG içindeki çevirme bilgisi (telefon fotoğrafları); PDF bunu dikkate almaz. */
 function isTurned(bytes) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
