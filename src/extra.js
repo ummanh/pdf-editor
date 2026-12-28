@@ -1,19 +1,10 @@
 // Değişiklik özeti, imza/kaşe, Excel, filigran, küçültme, resim dönüştürme ve son açılanlar.
 
-const make = (tag, props = {}, ...kids) => {
-  const el = Object.assign(document.createElement(tag), props);
-  el.append(...kids);
-  return el;
-};
-const imageUrl = (bytes) => URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
-
 /** Açılışta bir kez: diller, para birimleri ve son açılanlar */
 function fillChoices({ langs, currencies, recent, settings, version }) {
   if (version) $("appVersion").textContent = `PDF Editor ${version}.`;
   $("lang").replaceChildren(...langs.map((l) => new Option(l.name, l.id)));
-  $("ocrLangs").replaceChildren(...langs.map((l) => make("label", {}, make("input", { type: "checkbox", value: l.ocr }), ` ${l.name}`)));
-  $("priceTo").replaceChildren(...currencies.map((c) => new Option(c, c)));
-  $("priceTo").value = { az: "₼", tr: "₺", en: "$", ru: "₽", uk: "₴", kk: "₸", pl: "zł" }[settings.lang] ?? "€";
+  fillLists(langs, currencies, settings.lang);
   $("recent").hidden = !recent.length;
   $("recentList").replaceChildren(...recent.map((r) => make("li", {},
     make("button", { type: "button", title: r.file, onclick: () => open(r.file) }, r.name, make("small", {}, r.folder)))));
@@ -99,91 +90,6 @@ $("stampFile").onchange = guard(async () => {
 $("excelOut").onclick = act(async () => {
   const r = await api.excelExport();
   if (r) toast(t("excel.saved", { n: r.count, name: r.name }));
-});
-
-function countExcel() {
-  const n = $("excelList").querySelectorAll(":checked").length;
-  $("excelCount").textContent = t("excel.count", { n });
-  $("excelOk").disabled = !n;
-}
-$("excelIn").onclick = act(async () => {
-  const r = await api.excelImport();
-  if (!r) return;
-  const { changes, problems } = r;
-  if (!changes.length && !problems.length) return toast(t("excel.same"));
-  $("excelList").replaceChildren(make("tbody", {}, ...changes.map((c, i) => {
-    const input = make("input", { type: "checkbox", value: i, checked: !c.why });
-    const label = [c.label, c.column].filter(Boolean).join(" · ");
-    input.setAttribute("aria-label", `${label}: ${c.from} → ${c.to}`);
-    return make("tr", {}, make("td", {}, input), make("td", {}, label, ...(c.why ? [make("small", {}, t(`why.${c.why}`))] : [])),
-      make("td", { className: "num" }, make("del", {}, c.from), " → ", make("b", {}, c.to)));
-  })));
-  $("excelProblems").hidden = !problems.length;
-  $("excelProblems").open = !changes.length;
-  $("excelProblems").firstElementChild.textContent = t("excel.problems", { n: problems.length });
-  $("excelProblems").lastElementChild.replaceChildren(...problems.map((p) => make("li", {}, `${[p.label, p.column].filter(Boolean).join(" · ")}: ${t(`why.${p.why}`)}`)));
-  $("excelList").onchange = ({ target }) => {
-    // Aynı fiyat için iki farklı değer birlikte seçilemez
-    const same = changes[target.value];
-    if (target.checked) for (const c of $("excelList").querySelectorAll(":checked")) {
-      const o = changes[c.value];
-      if (c !== target && o.page === same.page && o.id === same.id) c.checked = false;
-    }
-    countExcel();
-  };
-  countExcel();
-  if (await ask("excelDialog") !== "ok") return;
-  const list = [...$("excelList").querySelectorAll(":checked")].map((c) => changes[c.value]);
-  const s = await api.setTexts(list);
-  apply(s);
-  toast(t("price.done", { n: s.result }));
-});
-
-// ---- Filigran, logo ve sayfa numarası
-
-let logo = null; // seçilen logo dosyasının baytları
-const markKind = () => document.querySelector("[name=markKind]:checked").value;
-function showMarkFields() {
-  const kind = markKind();
-  for (const el of $("marksDialog").querySelectorAll("[data-for]")) el.hidden = !el.dataset.for.split(" ").includes(kind);
-  $("markOk").disabled = kind === "text" ? !$("markText").value.trim() : kind === "logo" && !logo;
-}
-for (const r of document.querySelectorAll("[name=markKind]")) r.onchange = () => {
-  $("markPos").value = markKind() === "logo" ? "top-right" : "bottom-center";
-  $("markOpacity").value = markKind() === "logo" ? 100 : 20;
-  showMarkFields();
-};
-$("markText").oninput = showMarkFields;
-$("markLogo").onclick = () => { $("logoFile").value = ""; $("logoFile").click(); };
-$("logoFile").onchange = guard(async () => {
-  const file = $("logoFile").files[0];
-  if (!file) return;
-  logo = await readImage(file);
-  URL.revokeObjectURL($("markLogoImg").src);
-  $("markLogoImg").src = imageUrl(logo);
-  $("markLogoImg").hidden = false;
-  showMarkFields();
-});
-const within = (id, low, high, other) => { const n = Number($(id).value); return $(id).value && Number.isFinite(n) ? Math.min(high, Math.max(low, n)) : other; };
-
-$("marks").onclick = act(async () => {
-  $("markRemove").hidden = !(await api.marks()).length;
-  $("markText").value ||= t("marks.draft");
-  showMarkFields();
-  const answer = await ask("marksDialog");
-  if (answer === "remove") {
-    apply(await api.removeMarks());
-    return toast(t("marks.removed"));
-  }
-  if (answer !== "ok") return;
-  const kind = markKind();
-  const [opacity, pos] = [$("markOpacity").value / 100, $("markPos").value];
-  apply(await api.addMark({
-    text: () => ({ kind, text: $("markText").value.trim(), color: fromHex($("markColor").value), opacity, flat: $("markFlat").checked }),
-    logo: () => ({ kind, bytes: logo, pos, size: within("markWidth", 3, 100, 15), opacity }),
-    number: () => ({ kind, pos, size: within("markSize", 6, 40, 10), start: Math.round(within("markStart", 0, 99999, 1)), total: $("markTotal").checked, skipFirst: $("markSkip").checked }),
-  }[kind]()));
-  toast(t("marks.done", { n: pages.length }));
 });
 
 // ---- Küçültme ve resim dönüştürme

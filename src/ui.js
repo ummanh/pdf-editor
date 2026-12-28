@@ -326,7 +326,6 @@ const tagged = ({ texts, images, shapes }) => [
   ...images.map((m) => ({ ...m, kind: "image" })), ...shapes.map((m) => ({ ...m, kind: "shape" })), ...texts.map((m) => ({ ...m, kind: "text" })),
 ];
 const center = ([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
-const union = (list) => list.map((m) => m.bbox).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 const isPicked = (p, m) => selected?.p === p && selected.items.some((s) => s.kind === m.kind && s.id === m.id);
 
 /** Basınca ne olduğunu güncel belgeden bulur; kısa basış tıklama, hareket ederse sürükleme olur. */
@@ -685,14 +684,7 @@ const arrange = guard(async (how) => {
   await commit();
   if (!selected) return;
   const { p, items } = selected;
-  // Yazının yüksekliği yazı tipine göre değişir; aynı boydaki yazılar taban çizgisinden hizalansın
-  const boxes = items.map((m) => (m.kind === "text" && m.dir[0] > 0.99
-    ? { bbox: [m.bbox[0], m.origin[1] - m.size * 0.72, m.bbox[2], m.origin[1] + m.size * 0.2] } : m));
-  const [x0, y0, x1, y1] = union(boxes);
-  await moveItems(p, items, boxes.map(({ bbox: [a, b, c, d] }) => ({
-    left: [x0 - a, 0], center: [(x0 + x1 - a - c) / 2, 0], right: [x1 - c, 0],
-    top: [0, y0 - b], middle: [0, (y0 + y1 - b - d) / 2], bottom: [0, y1 - d],
-  })[how]));
+  await moveItems(p, items, alignShifts(items, how));
 });
 
 const removeSelected = guard(async () => {

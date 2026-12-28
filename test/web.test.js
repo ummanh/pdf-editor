@@ -13,7 +13,7 @@ test("telefon sürümünün metinleri her dilde var", () => {
     for (const [k, v] of Object.entries(d)) assert.ok(v.trim(), `${id} ${k}`);
   }
   const known = { ...dictionary("tr"), ...texts.tr };
-  const code = ["web/index.html", "web/app.js", "src/pictures.js"].map((f) => fs.readFileSync(f, "utf8")).join("\n");
+  const code = ["web/index.html", "web/app.js", "web/tools.js", "src/pictures.js", "src/dialogs.js"].map((f) => fs.readFileSync(f, "utf8")).join("\n");
   const used = [...code.matchAll(/data-(?:t|tip|hint)="([^"]+)"|\bt\("([^"]+)"/g)].map((m) => m[1] ?? m[2]);
   assert.ok(used.length > 60);
   assert.deepEqual(used.filter((k) => !known[k]), []);

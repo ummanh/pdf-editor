@@ -123,7 +123,8 @@ test("yazı taşınınca harf aralıkları ve yazı tipi korunur", () => {
   a.along.forEach((v, i) => assert.ok(Math.abs(v - b.along[i]) < 0.1));
 });
 
-test("bilgisayarda olmayan gömülü yazı tipi taşınırken kullanılmaya devam eder", () => {
+/** Bilgisayarda kurulu olmayan, belgeye gömülü yazı tipiyle iki satır */
+function embeddedFont() {
   const doc = new mupdf.PDFDocument();
   const font = new mupdf.Font("YokBoyleFont", "C:/Windows/Fonts/comic.ttf");
   const f = doc.addFont(font);
@@ -131,9 +132,20 @@ test("bilgisayarda olmayan gömülü yazı tipi taşınırken kullanılmaya deva
   f.put("BaseFont", doc.newName("YokBoyleFont"));
   cid.put("BaseFont", doc.newName("YokBoyleFont"));
   cid.get("FontDescriptor").put("FontName", doc.newName("YokBoyleFont"));
-  const hex = [..."Selam"].map((c) => font.encodeCharacter(c).toString(16).padStart(4, "0")).join("");
-  doc.insertPage(-1, doc.addPage([0, 0, 400, 200], 0, doc.addObject({ Font: { F1: f } }), `BT /F1 20 Tf 50 140 Td <${hex}> Tj ET`));
-  let e = new PdfEditor(doc.saveToBuffer("").asUint8Array().slice());
+  const hex = (s) => [...s].map((c) => font.encodeCharacter(c).toString(16).padStart(4, "0")).join("");
+  doc.insertPage(-1, doc.addPage([0, 0, 400, 200], 0, doc.addObject({ Font: { F1: f } }), `BT /F1 20 Tf 50 140 Td <${hex("Selam")}> Tj 0 -110 Td <${hex("mesela")}> Tj ET`));
+  return new PdfEditor(doc.saveToBuffer("").asUint8Array().slice());
+}
+
+test("gömülü yazı tipiyle art arda değişen yazıların hepsi okunur kalır", () => {
+  const e = embeddedFont();
+  e.replaceText("Selam", "Sam", true);
+  e.replaceText("mesela", "elle", true);
+  assert.deepEqual(reload(e).items(0).texts.map((x) => x.text).sort(), ["Sam", "elle"]);
+});
+
+test("bilgisayarda olmayan gömülü yazı tipi taşınırken kullanılmaya devam eder", () => {
+  let e = embeddedFont();
   const shot = (ed, x, y) => {
     const p = ed.doc.loadPage(0);
     const pix = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [x, y, x + 80, y + 40], false);

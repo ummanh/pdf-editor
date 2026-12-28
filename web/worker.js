@@ -4,6 +4,7 @@ import * as mupdf from "mupdf";
 import { PdfEditor } from "../src/engine.js";
 import { UserError } from "../src/errors.js";
 import { loadFonts } from "../src/fonts.js";
+import { readXlsx, writeXlsx } from "../src/xlsx.js";
 
 PdfEditor.undoBytes = 60e6; // telefonun belleği azdır
 
@@ -14,14 +15,23 @@ let fonts = null;
 /** Yazı tipleri inemediyse (bağlantı koptu) sonraki işlemde yeniden denenir. */
 const ready = () => (fonts ??= loadFonts().catch((e) => { fonts = null; throw e; }));
 
-const state = () => ({ dirty, canUndo: editor.canUndo(), canRedo: editor.canRedo() });
+const state = () => ({ dirty, canUndo: editor.canUndo(), canRedo: editor.canRedo(), password: !!editor.password });
+const progress = (ratio) => postMessage({ progress: ratio });
 
-const change = (name) => async (...args) => {
+const change = (name, withPages = false) => async (...args) => {
   await ready();
   const result = editor[name](...args);
-  dirty = true;
-  return { ...state(), result };
+  if (result !== 0) dirty = true; // 0: değişecek bir şey yoktu
+  return { ...state(), result, ...(withPages && { pages: editor.pages() }) };
 };
+
+function use(next, isDirty) {
+  editor?.doc.destroy();
+  editor = next;
+  dirty = isDirty;
+  ready().catch(() => {});
+  return { ...state(), pages: editor.pages() };
+}
 
 /** Sayfanın clip (punto) bölümünün RGBA görüntüsü */
 function pixels(index, scale, [x0, y0, x1, y1]) {
@@ -45,21 +55,38 @@ function pixels(index, scale, [x0, y0, x1, y1]) {
 
 const handlers = {
   open(bytes, password, restored = false) {
-    const next = new PdfEditor(bytes, password);
-    editor?.doc.destroy();
-    editor = next;
-    dirty = restored;
-    ready().catch(() => {});
-    return { ...state(), pages: editor.pages() };
+    return use(new PdfEditor(bytes, password), restored);
   },
+  fromImages: (list) => use(PdfEditor.fromImages(list), true),
+  close() { editor?.doc.destroy(); editor = null; dirty = false; },
   pixels,
   items: (page) => editor.items(page),
-  changes: () => editor.changes(),
-  save: async () => editor.save(),
+  save: () => editor.save(),
+  extractPages: (list) => editor.extractPages(list),
+  image: (page, scale, jpeg) => editor.render(page, scale, 0, jpeg),
+  ocrImage: (page, scale) => editor.ocrImage(page, scale),
+  /** Küçülmüyorsa null */
+  async shrink(level) {
+    const from = editor.save().length;
+    const bytes = await editor.shrink(level, progress);
+    return bytes.length > from * 0.97 ? null : { from, bytes };
+  },
+  /** Fiyat yoksa null */
+  excelOut(heads, name) {
+    const table = editor.exportTable(heads);
+    return table && { bytes: writeXlsx(table.cells, name, table.widths), count: table.cells.length - 1 };
+  },
+  excelIn(bytes) {
+    const found = editor.compareTable(readXlsx(bytes));
+    if (!found) throw new UserError("err.excelMatch");
+    return found;
+  },
   saved() { editor.markSaved(); dirty = false; return state(); },
   backup: () => editor.backup(),
-  ...Object.fromEntries(["replace", "addText", "placeImage", "replaceImage", "addImage", "moveItems", "deleteItems", "setField", "undo", "redo"]
-    .map((name) => [name, change(name)])),
+  ...Object.fromEntries(["find", "priceColumns", "previewPrices", "changes", "marks"].map((name) => [name, (...args) => editor[name](...args)])),
+  ...Object.fromEntries(["replace", "addText", "placeImage", "replaceImage", "addImage", "addShape", "moveItems", "deleteItems", "cover", "tableRow",
+    "replaceText", "changePrices", "setPassword", "setTexts", "setField", "addMark", "removeMarks", "addOcr"].map((name) => [name, change(name)])),
+  ...Object.fromEntries(["arrangePages", "rotatePages", "insertBlank", "insertPdf", "undo", "redo"].map((name) => [name, change(name, true)])),
 };
 
 let queue = Promise.resolve();

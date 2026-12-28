@@ -1,10 +1,5 @@
 // Telefon ekranı: dokunma, iki parmakla yakınlaştırma, sürükleme, kaydetme ve paylaşma.
 const $ = (id) => document.getElementById(id);
-const make = (tag, props = {}, ...kids) => {
-  const el = Object.assign(document.createElement(tag), props);
-  el.append(...kids);
-  return el;
-};
 let strings = {};
 const t = (key, params = {}) => (strings[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m);
 
@@ -15,10 +10,12 @@ let zoom = 1; // 1: sayfa ekranın enine sığar
 let fit = 1;
 let version = 0; // belge her değiştiğinde artar
 let doc = null; // {name, dirty}
-let adding = false;
+let mode = null; // "add" | DRAW içindekiler | null
+const DRAW = ["line", "rect", "highlight", "cover"];
+let multi = false; // dokunulan öğe seçime eklenir
 let active = null; // açık yazı veya form kutusu: {p, field, el, submit, initial, form?, seg?}
 let committing = null;
-let selected = null; // taşınacak öğe: {p, items, el}
+let selected = null; // taşınacak öğeler: {p, items, el, marks}; el parmakla tutulan kutu
 let drag = null;
 let pinch = null;
 
@@ -29,12 +26,13 @@ const fromHex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 25
 // ---- İletiler
 
 let toastTimer;
-function toast(text, error = false) {
-  $("toast").textContent = text;
+/** action: {label, run} verilirse iletide düğme çıkar. */
+function toast(text, error = false, action = null) {
+  $("toast").replaceChildren(make("span", {}, text), ...(action ? [make("button", { onclick: action.run }, action.label)] : []));
   $("toast").className = error ? "error" : "";
   $("toast").hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => ($("toast").hidden = true), error ? 6000 : 3000);
+  toastTimer = setTimeout(() => ($("toast").hidden = true), action ? 12000 : error ? 6000 : 3000);
 }
 $("toast").onclick = () => ($("toast").hidden = true);
 const guard = (fn) => async (...args) => {
@@ -65,19 +63,20 @@ const oldBrowser = () => { if (!started) toast(t("m.old"), true); };
 worker.onerror = oldBrowser;
 worker.onmessage = ({ data }) => {
   if (data.ready) { started = true; return begin(); }
+  if (data.progress !== undefined) { $("busyBar").value = data.progress; return; }
   const { done, fail } = waiting.get(data.id);
   waiting.delete(data.id);
   if (!data.error) return done(data.ok);
   const { key, params, message } = data.error;
   fail(Object.assign(new Error(key ? t(key, params) : `${t("err.generic")}: ${message}`), { key }));
 };
-const api = new Proxy({}, {
-  get: (_, name) => (...args) => new Promise((done, fail) => {
-    const id = ++calls;
-    waiting.set(id, { done, fail });
-    ready.then(() => worker.postMessage({ id, name, args }));
-  }),
+const local = {}; // telefonda farklı çalışan işlemler (tools.js)
+const call = (name) => (...args) => new Promise((done, fail) => {
+  const id = ++calls;
+  waiting.set(id, { done, fail });
+  ready.then(() => worker.postMessage({ id, name, args }));
 });
+const api = new Proxy({}, { get: (_, name) => local[name] ?? call(name) });
 
 // ---- Telefonda saklananlar: imzalar ve yarım kalan iş
 
@@ -176,6 +175,8 @@ function refresh() {
   version++;
   sharpen();
   for (const p of pages) { p.items = null; if (p.near) draw(p); }
+  if (!$("findbar").hidden) search();
+  buildThumbs();
 }
 
 function layout() {
@@ -184,7 +185,9 @@ function layout() {
   view.style.setProperty("--k", k());
 }
 
-function showPages(list) {
+/** keep: aynı belgenin sayfa düzeni değişti, bakılan yer korunur. */
+function showPages(list, keep = false) {
+  const top = view.scrollTop;
   observer.disconnect();
   $("pages")?.remove();
   $("home").hidden = true;
@@ -199,9 +202,9 @@ function showPages(list) {
     return p;
   });
   view.append(make("div", { id: "pages" }, ...pages.map((p) => p.el)));
-  zoom = 1;
-  view.scrollTo(0, 0);
+  if (!keep) zoom = 1;
   layout();
+  view.scrollTo(0, keep ? top : 0);
   for (const p of pages) observer.observe(p.el);
 }
 
@@ -209,19 +212,24 @@ function setState(s) {
   $("undo").disabled = !s.canUndo;
   $("redo").disabled = !s.canRedo;
   doc.dirty = s.dirty;
+  $("password").setAttribute("aria-pressed", s.password);
   $("name").textContent = `${s.dirty ? "● " : ""}${doc.name}`;
 }
 function apply(s) {
   setState(s);
   deselect();
+  if (s.pages && !(s.pages.length === pages.length && s.pages.every((n, i) => n.width === pages[i].width && n.height === pages[i].height))) {
+    version++;
+    showPages(s.pages, true);
+  }
   refresh();
   if (s.dirty) scheduleBackup();
 }
 
-/** Alttaki bölüm: araçlar, yazı kutusu, taşıma veya yer seçme */
+/** Alttaki bölüm: araçlar, yazı kutusu, taşıma, yer seçme veya çizim */
 function bottom() {
-  const now = active ? "editor" : selected ? "selbar" : adding ? "addbar" : "tools";
-  for (const id of ["editor", "selbar", "addbar", "tools"]) $(id).hidden = id !== now;
+  const now = active ? "editor" : selected ? "selbar" : mode === "add" ? "addbar" : mode ? "drawbar" : "tools";
+  for (const id of ["editor", "selbar", "addbar", "drawbar", "tools"]) $(id).hidden = id !== now;
 }
 
 // Klavye ekranın altını kapatır; uygulama kalan yere sığar
@@ -236,6 +244,7 @@ function fitScreen() {
 }
 window.visualViewport?.addEventListener("resize", fitScreen);
 window.visualViewport?.addEventListener("scroll", fitScreen);
+new ResizeObserver(() => document.documentElement.style.setProperty("--foot", `${document.querySelector("footer").offsetHeight}px`)).observe(document.querySelector("footer"));
 let wide = 0;
 new ResizeObserver(() => {
   if (view.clientWidth === wide || !pages.length) return;
@@ -266,10 +275,13 @@ view.addEventListener("touchstart", (e) => {
   if (e.touches.length !== 2 || !pages.length) return;
   if (e.cancelable) e.preventDefault();
   endDrag();
+  endSketch();
   const m = middle(e.touches);
   pinch = { gap: m.gap, zoom, hold: holdAt(m.x, m.y) };
   view.classList.add("pinching"); // başlamış kaydırma dursun
 }, { passive: false });
+// Çizim ve sürükleme tarayıcıya kaydırma gibi görünmesin; yoksa hemen ardından gelen dokunuş yok sayılır
+view.addEventListener("touchstart", (e) => { if ((DRAW.includes(mode) || e.target.closest?.(".sel.drag")) && !multi && e.cancelable) e.preventDefault(); }, { passive: false });
 view.addEventListener("touchmove", (e) => {
   if (!pinch || e.touches.length !== 2) return;
   if (e.cancelable) e.preventDefault();
@@ -320,24 +332,45 @@ view.addEventListener("click", (e) => {
 /** Kutu yoksa beklemeden çalışır: iPhone klavyeyi yalnızca dokunuşun hemen ardından açar. */
 const tap = guard((p, at) => {
   if (active) return commit();
-  if (adding) { adding = false; return startAdd(p, at); }
-  if (selected) return deselect();
+  if (mode === "add") { mode = null; return startAdd(p, at); }
+  if (mode) return;
+  if (selected && !multi) return deselect();
   if (!p.items) return api.items(pages.indexOf(p)).then((items) => hit(p, at, items));
   return hit(p, at, p.items);
 });
 
-function hit(p, at, { texts, images, fields }) {
+function hit(p, at, { texts, images, shapes, fields }) {
   const i = pages.indexOf(p);
-  const field = nearest(fields.filter((f) => !f.locked), at);
+  const field = !multi && nearest(fields.filter((f) => !f.locked), at);
   if (field) {
     if (field.type !== "check") return openForm(p, field);
     if (!field.radio || !field.value) return api.setField(i, field.id, !field.value).then(apply);
     return;
   }
   const text = nearest(texts, at);
-  if (text) return openText(p, text, (value, opts) => api.replace(i, text.id, value, opts));
+  const shape = shapes.findLast((m) => onShape(at, m));
   const image = images.findLast((m) => away(at, m.bbox) === 0);
-  if (image) select(p, [{ ...image, kind: "image" }]);
+  if (multi) {
+    const found = text ? tag(text, "text") : shape ? tag(shape, "shape") : image && tag(image, "image");
+    return found && toggle(p, found);
+  }
+  if (text) return openText(p, text, (value, opts) => api.replace(i, text.id, value, opts), shapes.findLast((m) => m.type === "highlight" && away(at, m.bbox) === 0));
+  if (shape) return select(p, [tag(shape, "shape")]);
+  if (image) select(p, [tag(image, "image")]);
+}
+const tag = (m, kind) => ({ ...m, kind });
+
+/** Çizgi ve kutu yalnızca çizgisinin yakınından tutulur; içindekilere dokunulabilsin. */
+function onShape(at, m) {
+  const reach = 10 / k();
+  if (m.type === "line") {
+    const [[ax, ay], [bx, by]] = m.line;
+    const f = Math.min(1, Math.max(0, ((at[0] - ax) * (bx - ax) + (at[1] - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+    return Math.hypot(at[0] - ax - f * (bx - ax), at[1] - ay - f * (by - ay)) < reach;
+  }
+  if (away(at, m.bbox) > (m.type === "rect" ? reach : 0)) return false;
+  const [x0, y0, x1, y1] = m.bbox;
+  return m.type !== "rect" || Math.min(at[0] - x0, x1 - at[0], at[1] - y0, y1 - at[1]) < reach;
 }
 
 // ---- Yazı kutusu
@@ -348,7 +381,8 @@ function openSheet(p, box, field, submit, more = {}) {
   field.setAttribute("aria-label", more.label || t("field"));
   $("fieldBox").replaceChildren(field);
   $("style").hidden = !more.seg;
-  $("move").hidden = $("del").hidden = !more.seg?.text;
+  $("move").hidden = $("del").hidden = $("rowAdd").hidden = $("rowDel").hidden = !more.seg?.text;
+  $("unmark").hidden = !more.mark;
   $("next").hidden = !more.form;
   active.initial = JSON.stringify(readField());
   bottom();
@@ -357,7 +391,7 @@ function openSheet(p, box, field, submit, more = {}) {
   requestAnimationFrame(fitScreen);
 }
 
-function openText(p, seg, submit) {
+function openText(p, seg, submit, mark = null) {
   $("size").value = Math.round(seg.size * 10) / 10;
   $("color").value = toHex(seg.color);
   $("bold").setAttribute("aria-pressed", seg.bold);
@@ -365,7 +399,7 @@ function openText(p, seg, submit) {
   const field = make("input", { value: seg.text, spellcheck: false, autocomplete: "off", enterKeyHint: "done" });
   field.setAttribute("autocapitalize", "off");
   field.setAttribute("autocorrect", "off");
-  openSheet(p, seg.bbox, field, submit, { seg });
+  openSheet(p, seg.bbox, field, submit, { seg, mark });
 }
 
 function startAdd(p, [x, y]) {
@@ -462,44 +496,94 @@ $("move").onclick = guard(async () => {
   // Yazının üstündeki vurgu da onunla gelir
   const [x0, y0, x1, y1] = text.bbox;
   const marks = items.shapes.filter((m) => m.type === "highlight" && away([(x0 + x1) / 2, (y0 + y1) / 2], m.bbox) === 0 && m.bbox[2] - m.bbox[0] < (x1 - x0) * 1.6 + 8);
-  select(p, [{ ...text, kind: "text" }, ...marks.map((m) => ({ ...m, kind: "shape" }))]);
+  select(p, [tag(text, "text"), ...marks.map((m) => ({ ...tag(m, "shape"), follows: true }))]);
+});
+
+/** Açık kutudaki yazının satırını ekler veya siler; kutuda bekleyen değişiklik önce uygulanır. */
+const tableRow = (action) => guard(async () => {
+  const { p, seg } = active;
+  if (!(await commit())) return;
+  const i = pages.indexOf(p);
+  const text = closest((await api.items(i)).texts, seg.bbox);
+  if (!text) return;
+  apply(await wait(api.tableRow(i, text.id, action)));
+  toast(t(action === "insert" ? "row.added" : "row.deleted"));
+});
+$("rowAdd").onclick = tableRow("insert");
+$("rowDel").onclick = tableRow("delete");
+$("unmark").onclick = guard(async () => {
+  const { p, mark } = active;
+  closeSheet();
+  apply(await api.deleteItems(pages.indexOf(p), { shapes: [mark.id] }));
 });
 
 // ---- Seçme, taşıma, boyutlandırma
 
-function select(p, items) {
+function select(p, items, more = false) {
   deselect();
-  const el = addBox(p, "sel drag", items[0].bbox);
-  const image = items[0].kind === "image";
-  if (image) el.append(make("div", { className: "handle" }));
+  if (!items.length) return;
+  multi = more;
+  const main = items.filter((m) => !m.follows); // yazının vurgusu ayrı sayılmaz
+  const one = main.length === 1 ? main[0] : null;
+  const el = addBox(p, "sel drag", union(items));
+  if (one?.kind === "image" && !multi) el.append(make("div", { className: "handle" }));
   el.addEventListener("pointerdown", startDrag);
-  selected = { p, items, el };
-  $("selReplace").hidden = !image;
+  selected = { p, items, el, marks: one ? [] : main.map((m) => addBox(p, "picked", m.bbox)) };
+  $("selHint").textContent = multi ? `${t("sel.count", { n: main.length })}. ${t("m.multiHint")}` : one ? t("m.moveHint") : t("sel.count", { n: main.length });
+  $("selReplace").hidden = one?.kind !== "image" || multi;
+  $("selPrice").hidden = !main.some((m) => m.kind === "text" && /\d/.test(m.text));
+  $("selMore").setAttribute("aria-pressed", multi);
+  $("arrange").hidden = !!one;
   bottom();
-  requestAnimationFrame(() => el.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  if (!multi) requestAnimationFrame(() => el.scrollIntoView({ block: "nearest", inline: "nearest" }));
 }
 function deselect() {
   endDrag();
   selected?.el.remove();
+  selected?.marks.forEach((n) => n.remove());
   selected = null;
+  multi = false;
   bottom();
 }
+/** Çoklu seçimde öğeyi ekler veya çıkarır; başka sayfadaki öğeyle seçim yeniden başlar. */
+function toggle(p, m) {
+  const now = selected?.p === p ? selected.items : [];
+  const rest = now.filter((s) => s.kind !== m.kind || s.id !== m.id);
+  select(p, rest.length < now.length ? rest : [...now, m], true);
+}
+$("selMore").onclick = () => select(selected.p, selected.items, !multi);
 
 const closest = (list, box) => list.reduce((a, b) => {
   const off = (m) => m.bbox.reduce((n, v, i) => n + Math.abs(v - box[i]), 0);
   return a && off(a) <= off(b) ? a : b;
 }, null);
-/** Değişiklikten sonra sıra numaraları değişmiş olabilir; öğe yerinden tanınır. */
+/** Değişiklikten sonra sıra numaraları değişmiş olabilir; öğeler yerlerinden tanınır. */
 async function reselect(p, items) {
   const all = await api.items(pages.indexOf(p));
-  const found = items.map((m) => ({ ...closest(all[`${m.kind}s`], m.bbox), kind: m.kind }));
-  if (!active && !selected && found[0].bbox) select(p, found);
+  const found = [];
+  for (const m of items) {
+    const list = all[`${m.kind}s`].filter((x) => !found.some((f) => f.kind === m.kind && f.id === x.id));
+    const best = closest(list, m.bbox);
+    if (best) found.push({ ...tag(best, m.kind), follows: m.follows });
+  }
+  if (!active && !selected && !mode && found.length) select(p, found);
 }
+const moved = (items, deltas) => items.map((m, i) => ({ ...m, bbox: m.bbox.map((v, n) => v + deltas[i][n % 2]) }));
+async function moveItems(p, items, deltas) {
+  const list = (kind) => items.flatMap((m, i) => (m.kind === kind ? [{ id: m.id, dx: deltas[i][0], dy: deltas[i][1] }] : []));
+  apply(await wait(api.moveItems(pages.indexOf(p), { texts: list("text"), images: list("image"), shapes: list("shape") })));
+}
+for (const b of document.querySelectorAll("[data-arrange]")) b.onclick = guard(async () => {
+  const { p, items } = selected;
+  const deltas = alignShifts(items, b.dataset.arrange);
+  await moveItems(p, items, deltas);
+  await reselect(p, moved(items, deltas));
+});
 
 /** Sayfa görüntüsünden bir parça; varsa net çizilmiş bölümden */
 function piece(p, box) {
-  const [bx0, by0, bx1] = p.sharp.hidden ? [0, 0, p.width] : p.sharpBox;
-  const inside = !p.sharp.hidden && box[0] >= bx0 && box[1] >= by0 && box[2] <= bx1 && box[3] <= p.sharpBox[3];
+  const [bx0, by0, bx1, by1] = p.sharp.hidden ? [0, 0, p.width, p.height] : p.sharpBox;
+  const inside = !p.sharp.hidden && box[0] >= bx0 && box[1] >= by0 && box[2] <= bx1 && box[3] <= by1;
   const [src, x, y, w] = inside ? [p.sharp, bx0, by0, bx1 - bx0] : [p.base, 0, 0, p.width];
   const s = src.width / w;
   const el = addBox(p, "ghost", box, "canvas");
@@ -513,42 +597,46 @@ function startDrag(e) {
   if (drag || pinch || !selected || e.button > 0) return;
   e.preventDefault();
   const { p, items, el } = selected;
-  const d = drag = { id: e.pointerId, p, items, from: pointOn(p, e), resize: !!e.target.closest(".handle"), box: null };
+  const d = drag = { id: e.pointerId, p, items, from: pointOn(p, e), bbox: union(items), resize: !!e.target.closest(".handle"), box: null };
   el.setPointerCapture(e.pointerId);
   el.onpointermove = (ev) => { if (drag === d && ev.pointerId === d.id) moveDrag(d, pointOn(p, ev)); };
   el.onpointerup = guard(async (ev) => {
     if (drag !== d || ev.pointerId !== d.id) return;
     moveDrag(d, pointOn(p, ev));
-    const { box, items: list } = d;
-    if (!box) return endDrag();
-    const [x0, y0] = list[0].bbox;
-    const [dx, dy] = [box[0] - x0, box[1] - y0];
-    const shift = (kind) => list.filter((m) => m.kind === kind).map((m) => ({ id: m.id, dx, dy }));
-    const i = pages.indexOf(p);
+    if (!d.box) {
+      endDrag();
+      // Çoklu seçimde kutunun içindeki öğeye dokunmak da onu ekler veya çıkarır
+      return multi && p.items ? hit(p, d.from, p.items) : undefined;
+    }
+    const deltas = items.map(() => [d.box[0] - d.bbox[0], d.box[1] - d.bbox[1]]);
+    const more = multi;
     d.id = null; // sonuç gelene kadar parça yerinde görünsün
     try {
-      apply(await wait(d.resize ? api.placeImage(i, list[0].id, box) : api.moveItems(i, { texts: shift("text"), images: shift("image"), shapes: shift("shape") })));
+      if (d.resize) apply(await wait(api.placeImage(pages.indexOf(p), items[0].id, d.box)));
+      else await moveItems(p, items, deltas);
     } finally {
       endDrag();
     }
-    await reselect(p, d.resize ? [{ ...list[0], bbox: box }] : list.map((m) => ({ ...m, bbox: m.bbox.map((v, n) => v + (n % 2 ? dy : dx)) })));
+    await reselect(p, d.resize ? [{ ...items[0], bbox: d.box }] : moved(items, deltas));
+    if (more && selected) select(selected.p, selected.items, true);
   });
   el.onpointercancel = () => { if (drag === d && d.id !== null) endDrag(); };
 }
 
 function endDrag() {
   if (!drag) return;
-  drag.ghost?.remove();
+  drag.ghosts?.forEach((n) => n.remove());
   drag.p.el.querySelectorAll(".guide").forEach((n) => n.remove());
   drag = null;
 }
 
 function beginDrag(d) {
   const { p, items } = d;
-  d.ghost = piece(p, items[0].bbox);
-  const all = p.items ?? { texts: [], images: [] };
-  // Hizalanacak yerler: diğer yazı ve resimler, sayfanın kenarları ve ortası
-  const others = [...all.texts, ...all.images].filter((o) => away([o.bbox[0], o.bbox[1]], items[0].bbox) > 0.5 || Math.abs(o.bbox[2] - items[0].bbox[2]) > 0.5);
+  d.ghosts = items.map((m) => piece(p, m.bbox));
+  const all = p.items ?? { texts: [], images: [], shapes: [] };
+  // Hizalanacak yerler: diğer öğeler, sayfanın kenarları ve ortası
+  const others = [...all.texts.map((m) => tag(m, "text")), ...all.images.map((m) => tag(m, "image")), ...all.shapes.map((m) => tag(m, "shape"))]
+    .filter((o) => !items.some((m) => m.kind === o.kind && m.id === o.id));
   others.push({ bbox: [0, 0, p.width, p.height] });
   d.lines = { x: [], y: [] };
   for (const { bbox: [a, b, c, e], dir, origin } of others) {
@@ -570,14 +658,15 @@ function snap(points, lines) {
 }
 
 function moveDrag(d, now) {
-  const { p, items: [m] } = d;
+  const { p, items } = d;
   let [dx, dy] = [now[0] - d.from[0], now[1] - d.from[1]];
   if (!d.box && Math.hypot(dx, dy) * k() < 5) return;
-  if (!d.ghost) beginDrag(d);
-  const [x0, y0, x1, y1] = m.bbox;
+  if (!d.ghosts) beginDrag(d);
+  const [x0, y0, x1, y1] = d.bbox;
   const [w, h] = [x1 - x0, y1 - y0];
+  const main = items.filter((m) => !m.follows);
+  const base = main.length === 1 && main[0].dir?.[0] > 0.99 ? main[0].origin[1] - y0 : null; // taban çizgisi
   const xs = (b) => (d.resize ? [b[2]] : [b[0], (b[0] + b[2]) / 2, b[2]]).map((v) => ({ v }));
-  const base = m.kind === "text" && m.dir[0] > 0.99 ? m.origin[1] - y0 : null;
   const ys = (b) => [...(base === null ? [] : [{ v: b[1] + base, base: true }]), ...(d.resize ? [b[3]] : [b[1], (b[1] + b[3]) / 2, b[3]]).map((v) => ({ v }))];
   if (d.resize) {
     let f = Math.max(10 / Math.min(w, h), ((w + dx) * w + (h + dy) * h) / (w * w + h * h));
@@ -594,7 +683,7 @@ function moveDrag(d, now) {
     dy += snap(ys(at()), d.lines.y);
     d.box = at();
   }
-  setBox(d.ghost, d.box);
+  d.ghosts.forEach((n, i) => setBox(n, d.resize ? d.box : items[i].bbox.map((v, j) => v + (j % 2 ? dy : dx))));
   p.el.querySelectorAll(".guide").forEach((n) => n.remove());
   const guide = (points, lines, lo, hi, across) => {
     for (const pt of points) {
@@ -732,11 +821,11 @@ $("stampDraw").onclick = guard(async () => {
 
 // ---- Açma
 
-/** Şifre gerekiyorsa sorup yeniden dener; vazgeçilirse null. */
-async function openBytes(name, bytes, restored = false) {
+/** Şifre gerekiyorsa sorup yeniden dener; vazgeçilirse null. call(password) */
+async function withPassword(name, call) {
   for (let password = null, wrong = false; ; wrong = true) {
     try {
-      return await wait(api.open(bytes, password, restored));
+      return await wait(call(password));
     } catch (e) {
       if (!e.key?.startsWith("password.")) throw e;
       $("askName").textContent = name;
@@ -751,46 +840,95 @@ async function openBytes(name, bytes, restored = false) {
 }
 
 async function openPdf(name, bytes, restored = false) {
-  const s = await openBytes(name, bytes, restored);
+  const s = await withPassword(name, (password) => api.open(bytes, password, restored));
   if (!s) return;
+  showDoc(name, s);
+  if (restored) scheduleBackup();
+  else {
+    await drop("backup").catch(() => {});
+    addRecent(name, bytes).catch(() => {});
+  }
+  const { texts, images, fields } = await api.items(0);
+  if (texts.length || fields.length) return;
+  if (images.length) toast(t("ocr.offer"), false, { label: t("ocr"), run: () => $("ocr").click() });
+  else toast(t("none.text"), true);
+}
+
+function showDoc(name, s) {
   doc = { name, dirty: false };
+  mode = null;
+  closeFind();
   deselect();
-  adding = false;
-  document.querySelector("footer").hidden = $("undo").hidden = $("redo").hidden = false;
-  bottom();
+  document.body.classList.add("open");
   version++;
   showPages(s.pages);
   setState(s);
-  if (!restored) await drop("backup").catch(() => {});
-  const { texts, images, fields } = await api.items(0);
-  if (!texts.length && !fields.length) toast(t(images.length ? "m.scan" : "none.text"), true);
+  if (!history.state?.doc) history.pushState({ doc: true }, ""); // telefonun geri tuşu belgeyi kapatsın
 }
 
 /** Kaydedilmemiş değişiklik varsa sorar; devam edilebilirse true. */
 async function canLeave() {
   if (!doc?.dirty) return true;
   const answer = await ask("leaveDialog");
-  if (answer === "save") $("save").onclick();
+  if (answer === "save") { await saveDoc(); return !doc.dirty; }
   return answer === "no";
 }
 
-const chooseFile = act(async () => { if (await canLeave()) pick("pdfFile"); });
+/** Belgeyi kapatıp ilk ekrana döner. */
+const closeDoc = act(async () => {
+  if (!doc || !(await canLeave())) return;
+  deselect();
+  setMode(null);
+  closeFind();
+  doc = null;
+  clearTimeout(backupTimer);
+  backupTimer = null;
+  observer.disconnect();
+  $("pages")?.remove();
+  pages = [];
+  document.body.classList.remove("open");
+  $("home").hidden = false;
+  $("name").textContent = "PDF Editor";
+  view.scrollTo(0, 0);
+  $("printout").replaceChildren();
+  showRecent();
+  if (history.state?.doc) history.back();
+  await drop("backup").catch(() => {});
+  await api.close();
+});
+$("close").onclick = closeDoc;
+// Geri tuşu önce açık pencereyi veya kutuyu, sonra belgeyi kapatır
+window.addEventListener("popstate", () => {
+  if (!doc) return;
+  history.pushState({ doc: true }, "");
+  const dialogs = document.querySelectorAll("dialog[open]");
+  if (dialogs.length) { if (!busy) [...dialogs].at(-1).close(""); } else if (active) closeSheet();
+  else if (selected) deselect();
+  else if (!$("pagesPanel").hidden) closePages();
+  else if (mode) setMode(null);
+  else if (!$("findbar").hidden) closeFind();
+  else closeDoc();
+});
+
+const chooseFile = act(() => pick("pdfFile"));
 $("open").onclick = $("open2").onclick = chooseFile;
 $("pdfFile").onchange = guard(async () => {
   const file = $("pdfFile").files[0];
-  if (file) await openPdf(file.name, new Uint8Array(await file.arrayBuffer()));
+  if (file && await canLeave()) await openPdf(file.name, new Uint8Array(await file.arrayBuffer()));
 });
 
 // ---- Kaydetme ve paylaşma
 
 let result = null; // hazırlanan dosyanın baytları
-$("save").onclick = act(async () => {
-  result = null;
+let finishing = null;
+const canShare = () => !!navigator.canShare?.({ files: [new File([""], "a.pdf", { type: "application/pdf" })] });
+async function saveDoc() {
+  result = finishing = null;
   deselect();
-  $("fileName").value = doc.name.replace(/\.pdf$/i, "") + (doc.name.includes(t("edited")) ? "" : ` - ${t("edited")}`);
+  $("fileName").value = doc.name.replace(/\.pdf$/i, "") + (doc.fresh || doc.name.includes(t("edited")) ? "" : ` - ${t("edited")}`);
   $("share").disabled = $("download").disabled = true;
   $("preparing").hidden = false;
-  $("share").hidden = !navigator.canShare?.({ files: [new File([""], "a.pdf", { type: "application/pdf" })] });
+  $("share").hidden = !canShare();
   $("download").classList.toggle("primary", $("share").hidden);
   $("changesCount").textContent = "";
   $("changesList").replaceChildren();
@@ -807,42 +945,51 @@ $("save").onclick = act(async () => {
   $("preparing").hidden = true;
   $("share").disabled = $("download").disabled = false;
   await closed;
-  result = null;
-});
+  await finishing;
+}
+$("save").onclick = act(saveDoc);
 const outFile = () => {
   const name = $("fileName").value.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.pdf$/i, "") || "PDF";
   return new File([result], `${name}.pdf`, { type: "application/pdf" });
 };
-async function finished() {
-  $("saveDialog").close();
-  setState(await api.saved());
-  clearTimeout(backupTimer);
-  backupTimer = null;
-  await drop("backup").catch(() => {});
-  toast(t("saved"));
-}
-$("share").onclick = guard(async () => {
+/** Dosyaları paylaşır; vazgeçilirse false. */
+async function shareFiles(files) {
   try {
-    await navigator.share({ files: [outFile()] });
+    await navigator.share({ files });
+    return true;
   } catch (e) {
-    if (e.name === "AbortError") return; // vazgeçildi
+    if (e.name === "AbortError") return false;
     throw e;
   }
-  await finished();
-});
-$("download").onclick = guard(async () => {
-  const file = outFile();
-  const a = make("a", { href: URL.createObjectURL(file), download: file.name });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  await finished();
-});
+}
+async function downloadFiles(files) {
+  for (const [i, file] of files.entries()) {
+    if (i) await new Promise((r) => setTimeout(r, 400)); // art arda inenleri tarayıcı atlamasın
+    const a = make("a", { href: URL.createObjectURL(file), download: file.name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+}
+function finished() {
+  finishing = (async () => {
+    setState(await api.saved());
+    clearTimeout(backupTimer);
+    backupTimer = null;
+    await drop("backup").catch(() => {});
+    addRecent(outFile().name, result).then(showRecent).catch(() => {});
+    toast(t("saved"));
+  })();
+  $("saveDialog").close();
+  return finishing;
+}
+$("share").onclick = guard(async () => { if (await shareFiles([outFile()])) await finished(); });
+$("download").onclick = guard(async () => { await downloadFiles([outFile()]); await finished(); });
 $("fileName").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("fileName").blur(); } };
 
 $("undo").onclick = act(async () => { if (!$("undo").disabled) apply(await wait(api.undo())); });
 $("redo").onclick = act(async () => { if (!$("redo").disabled) apply(await wait(api.redo())); });
-$("add").onclick = () => { deselect(); adding = true; bottom(); };
-$("addCancel").onclick = () => { adding = false; bottom(); };
+$("add").onclick = act(() => setMode("add"));
+$("addCancel").onclick = () => setMode(null);
 
 // ---- Dil, ana ekrana ekleme, açılış
 
@@ -853,7 +1000,10 @@ async function setLang(id) {
   $("lang").value = id;
   for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll("[data-tip]")) el.setAttribute("aria-label", el.title = t(el.dataset.tip));
-  for (const el of document.querySelectorAll("[data-hint]")) el.setAttribute("aria-label", t(el.dataset.hint));
+  for (const el of document.querySelectorAll("[data-hint]")) {
+    el.setAttribute("aria-label", t(el.dataset.hint));
+    if (el.tagName === "INPUT") el.placeholder = t(el.dataset.hint);
+  }
 }
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch { /* gizli sekme */ } };
 const recall = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -869,28 +1019,10 @@ $("installIos").hidden = !apple || matchMedia("(display-mode: standalone)").matc
 
 /** Başka uygulamadan "Paylaş" ile gönderilen PDF (Android) */
 async function shared() {
-  if (location.search) history.replaceState(null, "", "./");
+  if (location.search) history.replaceState(history.state, "", "./");
   const c = await caches.open("pdf-editor-inbox");
   const r = await c.match("file");
   if (!r) return null;
   await c.delete("file");
   return { name: decodeURIComponent(r.headers.get("x-name")) || "PDF.pdf", bytes: new Uint8Array(await r.arrayBuffer()) };
 }
-
-guard(async () => {
-  navigator.serviceWorker?.register("sw.js").catch(() => {});
-  fitScreen();
-  const langs = await json("lang/list.json");
-  $("lang").replaceChildren(...langs.map((l) => new Option(l.name, l.id)));
-  const wanted = [recall("lang"), ...navigator.languages.map((l) => l.toLowerCase().split("-")[0])];
-  await setLang(wanted.find((id) => langs.some((l) => l.id === id)) ?? "en");
-  const saved = await load("backup").catch(() => null);
-  if (saved) {
-    $("recoverText").textContent = t("recover.text", { name: saved.name, time: new Date(saved.time).toLocaleString(document.documentElement.lang) });
-    const answer = await ask("recoverDialog");
-    if (answer === "yes") return openPdf(saved.name, saved.bytes, true);
-    if (answer === "no") await drop("backup");
-  }
-  const file = await shared();
-  if (file) await openPdf(file.name, file.bytes);
-})();

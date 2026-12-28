@@ -25,7 +25,8 @@
     "@expo-google-fonts/cousine": "^0.4.3",
     "@expo-google-fonts/tinos": "^0.4.2",
     "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "fflate": "^0.8.4"
   },
   "author": "PDF Editor",
   "license": "AGPL-3.0-or-later"

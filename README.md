@@ -56,7 +56,7 @@ The Mac version has not been tested on a real Mac yet. Please open an issue if s
 
 Open **https://ummanh.github.io/pdf-editor/** in the phone's browser. Nothing to install; after the first visit it also works offline. To use it like an app, choose **Add to home screen** in the browser menu (on iPhone: Safari → Share → Add to Home Screen).
 
-The phone version can change, add and move texts and prices, move and replace images, add a signature or stamp, fill in forms, and save or share the PDF. Files are processed on the phone and never uploaded. Bulk prices, Excel, page tools and text recognition are only in the computer version for now. It has not been tested on a real phone yet; please open an issue if something does not work.
+The phone version has the same tools as the computer version. Files are processed on the phone and never uploaded; copies of the last five are kept in the browser for the **Recent files** list, which you can clear. Text recognition downloads its language files the first time you use it. Please open an issue if something does not work on your phone.
 
 ## First steps
 
@@ -138,7 +138,7 @@ Mac sürümü henüz gerçek bir Mac'te denenmedi. Sorun olursa bu sayfadaki **I
 
 Telefonun tarayıcısında **https://ummanh.github.io/pdf-editor/** adresini açın. Kurulum gerekmez; ilk açılıştan sonra internetsiz de çalışır. Uygulama gibi kullanmak için tarayıcı menüsünden **Ana ekrana ekle**'yi seçin (iPhone'da: Safari → Paylaş → Ana Ekrana Ekle).
 
-Telefonda yazı ve fiyat değiştirme, ekleme ve taşıma; resim taşıma ve değiştirme; imza ve kaşe; form doldurma; kaydetme ve paylaşma vardır. Dosyalar telefonda işlenir, hiçbir yere yüklenmez. Toplu fiyat, Excel, sayfa işlemleri ve yazı tanıma şimdilik yalnızca bilgisayar sürümündedir. Henüz gerçek bir telefonda denenmedi; sorun olursa **Issues** bölümüne yazın.
+Telefonda bilgisayar sürümündeki araçların hepsi vardır. Dosyalar telefonda işlenir, hiçbir yere yüklenmez; son beş dosyanın kopyası **Son açılanlar** listesi için tarayıcıda saklanır, listeyi temizleyebilirsiniz. Yazı tanıma, dil dosyalarını ilk kullanımda indirir. Telefonunuzda sorun olursa **Issues** bölümüne yazın.
 
 ### İlk kullanım
 
