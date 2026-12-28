@@ -10,6 +10,7 @@
     "test": "node --test test/",
     "icons": "electron icons.cjs",
     "build": "node build.js",
+    "web": "node web/build.js",
     "mac": "npm run build && node mac.js",
     "setup": "npm run build && electron-builder --win nsis --x64 --prepackaged \"dist/PDF Editor-win32-x64\" --config setup.json"
   },
@@ -19,6 +20,10 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
+    "@expo-google-fonts/arimo": "^0.4.3",
+    "@expo-google-fonts/carlito": "^0.4.1",
+    "@expo-google-fonts/cousine": "^0.4.3",
+    "@expo-google-fonts/tinos": "^0.4.2",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
   },

@@ -52,6 +52,12 @@ Open **Releases** on the right side of this page and download the file for your 
 
 The Mac version has not been tested on a real Mac yet. Please open an issue if something doesn't work.
 
+### Phone (Android and iPhone)
+
+Open **https://ummanh.github.io/pdf-editor/** in the phone's browser. Nothing to install; after the first visit it also works offline. To use it like an app, choose **Add to home screen** in the browser menu (on iPhone: Safari → Share → Add to Home Screen).
+
+The phone version can change, add and move texts and prices, move and replace images, add a signature or stamp, fill in forms, and save or share the PDF. Files are processed on the phone and never uploaded. Bulk prices, Excel, page tools and text recognition are only in the computer version for now. It has not been tested on a real phone yet; please open an issue if something does not work.
+
 ## First steps
 
 1. Click **Open** and choose a PDF, or drop the file onto the window.
@@ -70,13 +76,14 @@ npm start        # run the program
 npm test         # run the tests
 npm run setup    # Windows installer → setup/
 npm run mac      # Mac packages → mac/
+npm run web      # phone version → dist/web/
 ```
 
 ## Licence
 
 PDF Editor is free software under the [GNU AGPL 3.0](LICENSE) or any later version, and comes without any warranty. If you distribute the program or a changed version of it, you must also provide its source code under the same licence.
 
-It uses [MuPDF](https://mupdf.com) (AGPL 3.0), [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) and [tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0) and [Electron](https://www.electronjs.org) (MIT). The full list and licence texts are in [THIRD-PARTY.txt](THIRD-PARTY.txt).
+It uses [MuPDF](https://mupdf.com) (AGPL 3.0), [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) and [tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0) and [Electron](https://www.electronjs.org) (MIT). The phone version includes the fonts Arimo, Tinos, Cousine and Carlito (SIL Open Font License). The full list and licence texts are in [THIRD-PARTY.txt](THIRD-PARTY.txt).
 
 This project is not affiliated with Adobe or Artifex.
 
@@ -126,6 +133,12 @@ Güncellemek için yeni kurulum dosyasını çalıştırın; ayarlarınız kalı
 3. PDF Editor'ı açın.
 
 Mac sürümü henüz gerçek bir Mac'te denenmedi. Sorun olursa bu sayfadaki **Issues** bölümüne yazın.
+
+**Telefon (Android ve iPhone)**
+
+Telefonun tarayıcısında **https://ummanh.github.io/pdf-editor/** adresini açın. Kurulum gerekmez; ilk açılıştan sonra internetsiz de çalışır. Uygulama gibi kullanmak için tarayıcı menüsünden **Ana ekrana ekle**'yi seçin (iPhone'da: Safari → Paylaş → Ana Ekrana Ekle).
+
+Telefonda yazı ve fiyat değiştirme, ekleme ve taşıma; resim taşıma ve değiştirme; imza ve kaşe; form doldurma; kaydetme ve paylaşma vardır. Dosyalar telefonda işlenir, hiçbir yere yüklenmez. Toplu fiyat, Excel, sayfa işlemleri ve yazı tanıma şimdilik yalnızca bilgisayar sürümündedir. Henüz gerçek bir telefonda denenmedi; sorun olursa **Issues** bölümüne yazın.
 
 ### İlk kullanım
 

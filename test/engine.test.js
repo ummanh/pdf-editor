@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as mupdf from "mupdf";
 import { PdfEditor } from "../src/engine.js";
-import { normalizeName } from "../src/fonts.js";
+import { normalizeName, pickFonts } from "../src/fontnames.js";
 
 const cell = (x, y, t) => `BT /F1 11 Tf ${x} ${y} Td (${t}) Tj ET\n`;
 function sample(rotate = 0) {
@@ -31,6 +31,16 @@ for (const rotate of [0, 90, 180, 270]) {
     assert.ok(Math.abs(now.dir[0] - old.dir[0]) < 0.01 && Math.abs(now.size - 11) < 0.1);
   });
 }
+
+test("düz yazı tipi yanlış işaretlenmiş olsa da benzeri düz seçilir", () => {
+  const index = new Map(["arial", "timesnewroman", "couriernew"].map((n) => [n, { file: n }]));
+  const first = (name, style = {}) => pickFonts(index, name, style)[0].file;
+  assert.equal(first("ABCDEF+Calibri", { serif: true }), "arial");
+  assert.equal(first("Carlito", { serif: true }), "arial"); // telefon sürümünün Calibri benzeri
+  assert.equal(first("MSSansSerif", { serif: true }), "arial");
+  assert.equal(first("Georgia", { serif: true }), "timesnewroman");
+  assert.equal(first("TimesNewRomanPSMT"), "timesnewroman");
+});
 
 test("geri al ve yinele", () => {
   const e = new PdfEditor(sample());

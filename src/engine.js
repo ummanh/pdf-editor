@@ -1,10 +1,9 @@
 // PDF işlemleri: metni bulma, değiştirme, ekleme, geri alma, kaydetme.
-import fs from "node:fs";
 import * as mupdf from "mupdf";
 import { deleteImage, findImages, loadImage, mapRect, placeNewImage, replaceImage, transformImage } from "./content.js";
 import { diffPage } from "./diff.js";
 import { UserError } from "./errors.js";
-import { findFonts, styleOf } from "./fonts.js";
+import { findFonts, fontBytes, styleOf } from "./fonts.js";
 import { fieldStyle, findFields, setField } from "./forms.js";
 import { MARK_FONT, clearMarks, drawImage, markKinds, opacityState, place, withOpacity, wrapMark } from "./marks.js";
 import { changePrice, hasPrice } from "./prices.js";
@@ -14,7 +13,6 @@ import { compare, readTable, toCells } from "./sheet.js";
 import { LEVELS, imageSizes, shrinkImage } from "./shrink.js";
 
 const MAX_UNDO = 50;
-const MAX_UNDO_BYTES = 400e6;
 
 const num = (n) => (Math.abs(n) < 1e-6 ? "0" : n.toFixed(4));
 const hex4 = (n) => n.toString(16).padStart(4, "0");
@@ -23,6 +21,8 @@ const openPdf = (bytes) => mupdf.Document.openDocument(bytes, "application/pdf")
 const isSpace = (c) => /^\s*$/.test(c);
 
 export class PdfEditor {
+  static undoBytes = 400e6;
+
   constructor(bytes, password = null) {
     this.undoStack = [];
     this.redoStack = [];
@@ -777,7 +777,7 @@ export class PdfEditor {
     this.undoStack.push(before);
     this.redoStack = [];
     let total = this.undoStack.reduce((n, b) => n + b.length, 0);
-    while (this.undoStack.length > MAX_UNDO || (total > MAX_UNDO_BYTES && this.undoStack.length > 1))
+    while (this.undoStack.length > MAX_UNDO || (total > PdfEditor.undoBytes && this.undoStack.length > 1))
       total -= this.undoStack.shift().length;
   }
 
@@ -814,7 +814,7 @@ export class PdfEditor {
       const key = `${file}|${subfont}`;
       let entry = this.fontCache.get(key);
       if (!entry) {
-        const font = new mupdf.Font(psName, fs.readFileSync(file), subfont);
+        const font = new mupdf.Font(psName, fontBytes(file), subfont);
         entry = { font, gid: (c) => font.encodeCharacter(c.codePointAt(0)), ref: null, used: new Map() };
         this.fontCache.set(key, entry);
       }
@@ -867,7 +867,7 @@ end`, {}));
     if (!entry) {
       const [f] = findFonts("Arial", {});
       if (!f) throw new UserError("err.font");
-      const font = new mupdf.Font(f.psName, fs.readFileSync(f.file), f.subfont);
+      const font = new mupdf.Font(f.psName, fontBytes(f.file), f.subfont);
       // addFont aynı yazı tipini ikinci kez eklemez; adı değişecek nesneler kopyalanır ki düzenlenen yazılar etkilenmesin
       const name = this.doc.newName(tag);
       const copy = (obj, changes) => {

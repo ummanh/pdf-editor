@@ -2,6 +2,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { normalizeName, pickFonts } from "./fontnames.js";
+
+export { styleOf } from "./fontnames.js";
 
 const DIRS = process.platform === "darwin" ? [
   path.join(os.homedir(), "Library/Fonts"),
@@ -14,16 +17,6 @@ const DIRS = process.platform === "darwin" ? [
   path.join(process.env.WINDIR || "C:\\Windows", "Fonts"),
   path.join(process.env.LOCALAPPDATA || "", "Microsoft", "Windows", "Fonts"),
 ];
-
-export function normalizeName(name) {
-  return name
-    .replace(/^[A-Z]{6}\+/, "")
-    .toLowerCase()
-    .replace(/oblique/g, "italic")
-    .replace(/[^a-z0-9]/g, "")
-    .replace(/regular|psmt|mt$|ps(?=bold|italic|mt|$)/g, "")
-    .replace(/mt$/, "");
-}
 
 /** Dosyanın tamamını okumadan "name" tablosundaki PostScript ve tam adları çıkarır. */
 function readNames(file) {
@@ -90,22 +83,5 @@ function fontIndex() {
   return index;
 }
 
-export function styleOf(name) {
-  return {
-    bold: /bold|black|heavy|semibold|demi/i.test(name),
-    italic: /italic|oblique/i.test(name),
-  };
-}
-
-/** Önce birebir ad, sonra benzer genel yazı tipleri; hepsi {file, subfont}. */
-export function findFonts(name, { bold, italic, serif, mono }) {
-  const suffix = (bold ? "bold" : "") + (italic ? "italic" : "");
-  const base = normalizeName(name).replace(/bold|italic/g, "");
-  const generic = mono || /courier|mono/.test(base) ? "couriernew"
-    : serif || /times|serif(?!s)/.test(base) ? "timesnewroman" : "arial";
-  const wanted = [base + suffix, generic + suffix, "arial" + suffix, "segoeui" + suffix, "segoeui", "segoeuisymbol", "arialunicode", "helveticaneue"];
-  if (suffix === "") wanted.unshift(normalizeName(name));
-  const idx = fontIndex();
-  const same = new Set([base + suffix, ...(suffix === "" ? [normalizeName(name)] : [])]);
-  return [...new Set(wanted)].filter((w) => idx.has(w)).map((w) => ({ ...idx.get(w), exact: same.has(w) }));
-}
+export const findFonts = (name, style) => pickFonts(fontIndex(), name, style);
+export const fontBytes = (file) => fs.readFileSync(file);

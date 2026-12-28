@@ -1,4 +1,4 @@
-// assets/logo.svg'den program, kurulum ve Mac simgelerini üretir: npm run icons
+// assets/logo.svg'den program, kurulum, Mac ve telefon simgelerini üretir: npm run icons
 const { app, BrowserWindow } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -84,5 +84,10 @@ app.whenReady().then(async () => {
     apple.push([type, (await draw(mac(s))).png]);
   fs.writeFileSync(path.join(dir, "icon.icns"), icns(apple));
   fs.writeFileSync(path.join(dir, "sidebar.bmp"), bmp(164, 314, (await draw(side)).rgba));
+  // Telefonda köşeleri sistem keser: zemin bütün kareyi doldurur, "maskable" simgede çevresi geniş bırakılır
+  const phone = (s, box, body) => [s, s, svg(s, s, box, body)];
+  const full = logo.replace(/<rect width="96"[^>]*>/, '<rect x="-48" y="-48" width="192" height="192" fill="#1a62d6"/>');
+  for (const [name, source] of [["192", phone(192, "0 0 96 96", logo)], ["512", phone(512, "0 0 96 96", logo)], ["maskable", phone(512, "-16 -16 128 128", full)], ["apple", phone(180, "-4 -4 104 104", full)]])
+    fs.writeFileSync(path.join(__dirname, "web", "icons", `${name}.png`), (await draw(source)).png);
   app.exit(0);
 }).catch((e) => { console.error(e); app.exit(1); });

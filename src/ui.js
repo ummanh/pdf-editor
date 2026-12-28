@@ -702,40 +702,6 @@ const removeSelected = guard(async () => {
   apply(await api.deleteItems(pages.indexOf(selected.p), { texts: ids("text"), images: ids("image"), shapes: ids("shape") }));
 });
 
-/** JPEG içindeki çevirme bilgisi (telefon fotoğrafları); PDF bunu dikkate almaz. */
-function isTurned(bytes) {
-  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  for (let i = 2; i + 4 < v.byteLength && v.getUint8(i) === 0xff;) {
-    const len = v.getUint16(i + 2);
-    if (v.getUint8(i + 1) === 0xe1 && v.getUint32(i + 4) === 0x45786966) {
-      const t = i + 10;
-      const le = v.getUint16(t) === 0x4949;
-      const dir = t + v.getUint32(t + 4, le);
-      for (let n = 0; n < v.getUint16(dir, le); n++) {
-        const at = dir + 2 + n * 12;
-        if (v.getUint16(at, le) === 0x0112) return v.getUint16(at + 8, le) > 1;
-      }
-    }
-    i += 2 + len;
-  }
-  return false;
-}
-
-/** PNG ve düz JPEG aynen kullanılır; diğer biçimler (WebP, GIF, BMP…) PNG'ye çevrilir. */
-async function readImage(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
-  const png = bytes[0] === 0x89 && bytes[1] === 0x50;
-  let turned = false;
-  try { turned = jpeg && isTurned(bytes); } catch { turned = true; }
-  if (png || (jpeg && !turned)) return bytes;
-  const bmp = await createImageBitmap(file).catch(() => { throw new Error(t("err.imageType")); });
-  const c = new OffscreenCanvas(bmp.width, bmp.height);
-  c.getContext("2d").drawImage(bmp, 0, 0);
-  const blob = await c.convertToBlob(jpeg ? { type: "image/jpeg", quality: 0.95 } : { type: "image/png" });
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
 /** Ekranda en çok yer kaplayan sayfanın sırası */
 function currentPage() {
   const v = view.getBoundingClientRect();
