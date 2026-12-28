@@ -7,3 +7,6 @@ mac/
 # Kişisel belgeler yanlışlıkla yüklenmesin
 *.pdf
 *.xlsx
+
+# Çalışma notları
+YAPILACAKLAR.md
