@@ -276,8 +276,19 @@ local.excelImport = async () => {
 // ---- Yazı tanıma
 
 let stopOcr = false;
+/** İlk ziyarette dosyaları saklayan görevli henüz hazır değilse beklenir; yoksa inen yazı tanıma dosyaları saklanmazdı. */
+async function keeper() {
+  const found = await navigator.serviceWorker?.getRegistration();
+  if (!found || navigator.serviceWorker.controller || found.active?.state === "activated") return;
+  await Promise.race([
+    new Promise((done) => navigator.serviceWorker.addEventListener("controllerchange", done, { once: true })),
+    new Promise((done) => setTimeout(done, 20000)),
+  ]);
+}
 async function readPages(list, langs) {
   stopOcr = false;
+  await keeper();
+  if (stopOcr) return null;
   const [{ default: { createWorker } }, { OCR_SCALE, PAGE, TABLE, toLines }] = await Promise.all([import("./ocr/tesseract.js"), import("./src/words.js")]);
   let done = 0;
   const reader = await createWorker(langs.join("+"), 1, {

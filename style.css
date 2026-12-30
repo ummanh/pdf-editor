@@ -88,6 +88,8 @@ textarea#field { min-height: 96px; padding: 10px 12px; border-radius: 10px; back
 /* Sığmayan düğmeler yana kaydırılır */
 .scroll { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .scroll button { white-space: nowrap; flex-shrink: 0; padding: 0 12px; }
+#selbar .scroll { flex-wrap: wrap; }
+#selbar .scroll button { flex-grow: 1; }
 .line p, .line h2 { flex: 1; margin: 0; }
 #arrange { justify-content: space-between; }
 .flip svg, .back svg { transform: scaleX(-1); }

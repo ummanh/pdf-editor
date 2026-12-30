@@ -1,4 +1,4 @@
-PDF Editor 2.1.1 (web)
+PDF Editor 2.2.0 (web)
 Copyright (C) 2026 PDF Editor authors
 Source code: https://github.com/ummanh/pdf-editor
 

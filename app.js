@@ -531,6 +531,7 @@ function select(p, items, more = false) {
   selected = { p, items, el, marks: one ? [] : main.map((m) => addBox(p, "picked", m.bbox)) };
   $("selHint").textContent = multi ? `${t("sel.count", { n: main.length })}. ${t("m.multiHint")}` : one ? t("m.moveHint") : t("sel.count", { n: main.length });
   $("selReplace").hidden = one?.kind !== "image" || multi;
+  showImageTools(one?.kind === "image" && !multi ? one : null);
   $("selPrice").hidden = !main.some((m) => m.kind === "text" && /\d/.test(m.text));
   $("selMore").setAttribute("aria-pressed", multi);
   $("arrange").hidden = !!one;
@@ -719,9 +720,9 @@ function visible() {
   const mid = (lo, hi, from, to, max) => Math.min(max, Math.max(0, ((Math.max(lo, from) + Math.min(hi, to)) / 2 - lo) / k()));
   return { p, center: [mid(r.left, r.right, v.left, v.right, p.width), mid(r.top, r.bottom, v.top, v.bottom, p.height)] };
 }
-async function placePicture(bytes, max) {
+async function placePicture(bytes, max, ink = false) {
   const { p, center } = visible();
-  const s = await wait(api.addImage(pages.indexOf(p), bytes, center, max ?? [p.width * 0.6, p.height * 0.6]));
+  const s = await wait(api.addImage(pages.indexOf(p), bytes, center, max ?? [p.width * 0.6, p.height * 0.6], ink));
   apply(s);
   await reselect(p, [{ kind: "image", bbox: s.result }]);
 }
@@ -764,7 +765,7 @@ $("stamp").onclick = act(async () => {
   showStamps(await stamps());
   const id = await ask("stampDialog");
   const found = id && (await stamps()).find((s) => s.id === id);
-  if (found) await placePicture(found.png, [160, 90]);
+  if (found) await placePicture(found.png, [160, 90], true);
 });
 $("stampAdd").onclick = () => pick("stampFile");
 $("stampFile").onchange = guard(async () => {

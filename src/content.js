@@ -8,6 +8,7 @@ const PATH_END = new Set(["f", "F", "f*", "B", "B*", "b", "b*", "S", "s", "n"]);
 const WS = /[\0\t\n\f\r ]/;
 const DELIM = /[\0\t\n\f\r ()<>[\]{}/%]/;
 const MAX_DEPTH = 8;
+const INK = "PEdInk"; // imza ve kaşenin mürekkep gibi görünmesini sağlayan ayarın adı
 
 export const fmt = (m) => m.map((n) => (Math.abs(n) < 1e-9 ? "0" : String(+n.toFixed(6)))).join(" ");
 export const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
@@ -83,11 +84,12 @@ const readText = (obj) => Buffer.from(obj.readStream().asUint8Array()).toString(
 
 function scan(ctx, images, depth) {
   const ops = parseOps(ctx.text);
-  let state = { ctm: ctx.base, clip: ctx.clip };
+  let state = { ctm: ctx.base, clip: ctx.clip, ink: null };
   const stack = [];
   let path = null;
   let clipping = false;
   ctx.paints = 0;
+  ctx.fills = [];
   const xobjects = ctx.resources?.get("XObject");
   const add = (x, y) => {
     const p = apply(state.ctm, x, y);
@@ -99,7 +101,7 @@ function scan(ctx, images, depth) {
       case "q": stack.push({ start: o.start, bodyStart: o.end, end: null, paints: 0, ...state }); break;
       case "Q": {
         const b = stack.pop();
-        if (b) { b.end = o.end; state = { ctm: b.ctm, clip: b.clip }; }
+        if (b) { b.end = o.end; state = { ctm: b.ctm, clip: b.clip, ink: b.ink }; }
         break;
       }
       case "cm": if (n.length === 6 && n.every(Number.isFinite)) state = { ...state, ctm: concat(n, state.ctm) }; break;
@@ -108,7 +110,9 @@ function scan(ctx, images, depth) {
         for (let i = 0; i + 1 < n.length; i += 2) add(n[i], n[i + 1]);
         break;
       case "W": case "W*": clipping = true; break;
+      case "gs": state = { ...state, ink: o.args[0]?.startsWith(`/${INK}`) ? { start: o.start, end: o.end } : null }; break;
     }
+    const filled = "fF".includes(o.op[0]) || "bB".includes(o.op[0]) ? path : null;
     if (PATH_END.has(o.op)) {
       if (clipping && path) state = { ...state, clip: meet(state.clip, path) };
       path = null;
@@ -117,7 +121,8 @@ function scan(ctx, images, depth) {
     if (!PAINT.has(o.op)) continue;
     ctx.paints++;
     for (const b of stack) b.paints++;
-    const target = { ctx, start: o.start, end: o.end, ctm: state.ctm, clip: state.clip, blocks: [...stack] };
+    const target = { ctx, start: o.start, end: o.end, ctm: state.ctm, clip: state.clip, ink: state.ink, blocks: [...stack] };
+    if (filled) ctx.fills.push({ ...target, box: meet(filled, state.clip) });
     if (o.op === "BI") images.push(target);
     if (o.op !== "Do" || !xobjects?.isDictionary()) continue;
     const x = xobjects.get(decodeName(o.args[0] ?? "/"));
@@ -164,11 +169,18 @@ export function findImages(page) {
 
 const splice = (t, a, b, s) => t.slice(0, a) + s + t.slice(b);
 
-function xobjectDict(doc, ctx) {
-  if (!ctx.resources) ctx.page.put("Resources", (ctx.resources = doc.newDictionary()));
-  let x = ctx.resources.get("XObject");
-  if (!x.isDictionary()) ctx.resources.put("XObject", (x = doc.newDictionary()));
+function resourceDict(doc, ctx, group) {
+  if (!ctx.resources) (ctx.page ?? ctx.form).put("Resources", (ctx.resources = doc.newDictionary()));
+  let x = ctx.resources.get(group);
+  if (!x.isDictionary()) ctx.resources.put(group, (x = doc.newDictionary()));
   return x;
+}
+const xobjectDict = (doc, ctx) => resourceDict(doc, ctx, "XObject");
+
+/** Mürekkep görünümü: beyaz yerler altını kapatmaz, renkler üst üste biner. */
+function inkOp(doc, ctx) {
+  resourceDict(doc, ctx, "ExtGState").put(INK, { Type: doc.newName("ExtGState"), BM: doc.newName("Multiply") });
+  return `/${INK} gs`;
 }
 
 /** Değişen akışı yazar. Formlar başka yerde de kullanılabileceği için kopyalanır. */
@@ -233,8 +245,46 @@ export function loadImage(bytes) {
   }
 }
 
-/** Sayfaya yeni resim ekler; max: en çok kaplayacağı [en, boy], center: ortası. Eklenen kutuyu döndürür. */
-export function placeNewImage(doc, page, bytes, center, max) {
+/** Resmin mürekkep görünümünü açar veya kapatır. */
+export function setInk(doc, page, { target: { ctx, start, end, ink } }, on) {
+  if (!!ink === on) return;
+  writeBack(doc, ctx, on ? splice(ctx.text, start, end, `q ${inkOp(doc, ctx)} ${ctx.text.slice(start, end)} Q`) : splice(ctx.text, ink.start, ink.end, " "));
+}
+
+/** Resmi her şeyin önüne veya arkasına alır. Taranmış sayfada ve dolu zeminde "arka", zeminin hemen üstüdür. */
+export function orderImage(doc, page, image, front) {
+  let t = image.target;
+  while (t.ctx.parent && t.ctx.paints === 1) t = t.ctx.parent;
+  const { ctx } = t;
+  const own = t.blocks.find((b) => b.paints === 1 && b.end !== null) ?? t;
+  const sheet = mapRect(invert(page.getTransform()), page.getBounds());
+  const area = (b) => (b ? Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]) : 0);
+  let at = { pos: ctx.text.length, ctm: ctx.base };
+  if (front) {
+    // Kapanmamış ayarlar öndeki resmi etkilemesin
+    ctx.text = `q\n${ctx.text}\nQ\n`;
+    own.start += 2; own.end += 2;
+    at.pos = ctx.text.length;
+  } else {
+    const grounds = [...findImages(page).filter((m) => m.id !== image.id).map((m) => ({ ...m.target, box: m.visible })), ...ctx.fills]
+      .map((g) => { while (g.ctx.parent && g.ctx.text !== ctx.text) g = { ...g.ctx.parent, box: g.box }; return g; })
+      .filter((g) => g.ctx.text === ctx.text && g.start !== t.start && area(meet(g.box, sheet)) > area(sheet) * 0.7);
+    const ground = grounds.reduce((a, b) => (a && a.end >= b.end ? a : b), null);
+    const block = ground?.blocks.find((b) => b.paints === 1 && b.end !== null) ?? ground;
+    at = ground ? { pos: block.end, ctm: block.ctm } : { pos: 0, ctm: ctx.base };
+  }
+  const clip = own.clip && !contains(own.clip, image.full) ? own.clip : null;
+  const cut = clip ? `${fmt([clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]])} re W n ` : "";
+  // Kırpma sayfa koordinatında, resim kendi matrisiyle çizilir
+  const body = `\nq ${fmt(invert(solid(at.ctm)))} cm ${cut}${fmt(solid(own.ctm))} cm ${ctx.text.slice(own.start, own.end)} Q\n`;
+  const text = at.pos >= own.end
+    ? splice(splice(ctx.text, at.pos, at.pos, body), own.start, own.end, " ")
+    : splice(splice(ctx.text, own.start, own.end, " "), at.pos, at.pos, body);
+  writeBack(doc, ctx, text);
+}
+
+/** Sayfaya yeni resim ekler; max: en çok kaplayacağı [en, boy], center: ortası, ink: mürekkep görünümü. Eklenen kutuyu döndürür. */
+export function placeNewImage(doc, page, bytes, center, max, ink = false) {
   const img = loadImage(bytes);
   // 96 dpi doğal boyut, sığmıyorsa küçültülür
   const scale = Math.min(0.75, max[0] / img.getWidth(), max[1] / img.getHeight());
@@ -250,7 +300,7 @@ export function placeNewImage(doc, page, bytes, center, max) {
   const name = `PEdI${ref.asIndirect()}`;
   xobjectDict(doc, ctx).put(name, ref);
   const m = concat([w, 0, 0, -h, x, y + h], invert(page.getTransform()));
-  writeBack(doc, ctx, `q\n${ctx.text}\nQ q ${fmt(m)} cm /${name} Do Q\n`);
+  writeBack(doc, ctx, `q\n${ctx.text}\nQ q ${fmt(m)} cm ${ink ? `${inkOp(doc, ctx)} ` : ""}/${name} Do Q\n`);
   return [x, y, x + w, y + h];
 }
 
