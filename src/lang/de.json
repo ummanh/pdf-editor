@@ -250,5 +250,14 @@
  "err.excel": "Diese Excel-Datei konnte nicht gelesen werden. Speichern Sie sie als .xlsx und versuchen Sie es erneut.",
  "err.excelMatch": "Die Spalten dieser Excel-Datei passen nicht zur Preistabelle im PDF. Exportieren Sie zuerst die Preise aus diesem PDF.",
  "err.fieldLocked": "Dieses Formularfeld ist gesperrt.",
- "err.sameFile": "Die kleinere Version kann die geöffnete Datei nicht ersetzen. Wählen Sie einen anderen Namen."
+ "err.sameFile": "Die kleinere Version kann die geöffnete Datei nicht ersetzen. Wählen Sie einen anderen Namen.",
+ "order.front": "In den Vordergrund",
+ "order.back": "In den Hintergrund",
+ "ink": "Durchscheinend",
+ "ink.tip": "Weiße Stellen verdecken nichts; Unterschrift und Stempel wirken wie echte Tinte",
+ "tab.new": "Neuer Tab",
+ "update.text": "PDF Editor {v} ist verfügbar.",
+ "update.get": "Herunterladen",
+ "update.setting": "Bei neuer Version benachrichtigen",
+ "err.openFile": "Diese Datei ist im Programm geöffnet. Wählen Sie einen anderen Namen."
 }

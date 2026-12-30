@@ -250,5 +250,14 @@
  "err.excel": "No se pudo leer este archivo de Excel. Guárdelo como .xlsx e inténtelo de nuevo.",
  "err.excelMatch": "Las columnas de este archivo de Excel no coinciden con la tabla de precios del PDF. Exporte primero los precios desde este PDF.",
  "err.fieldLocked": "Este campo de formulario está bloqueado.",
- "err.sameFile": "La versión reducida no puede reemplazar el archivo abierto. Elija otro nombre."
+ "err.sameFile": "La versión reducida no puede reemplazar el archivo abierto. Elija otro nombre.",
+ "order.front": "Traer al frente",
+ "order.back": "Enviar al fondo",
+ "ink": "Fondo transparente",
+ "ink.tip": "Las zonas blancas no tapan lo de debajo; la firma y el sello parecen tinta real",
+ "tab.new": "Nueva pestaña",
+ "update.text": "PDF Editor {v} ya está disponible.",
+ "update.get": "Descargar",
+ "update.setting": "Avisarme cuando haya una versión nueva",
+ "err.openFile": "Este archivo está abierto en el programa. Elija otro nombre."
 }

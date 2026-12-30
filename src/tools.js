@@ -17,11 +17,13 @@ function applySettings({ settings, strings: next }) {
     if (el.tagName === "INPUT") el.placeholder = t(el.dataset.hint);
   }
   $("lang").value = settings.lang;
+  $("showUpdates").checked = settings.updates;
   $("showChanges").checked = $("changesShow").checked = settings.summary;
   for (const c of $("ocrLangs").querySelectorAll("input")) c.checked = settings.ocr.includes(c.value);
   $("theme").value = settings.theme;
   for (const p of pages) p.stamp = null;
   if (pages.length) refresh();
+  drawTabs();
 }
 $("settings").onclick = () => $("settingsDialog").showModal();
 $("licenses").onclick = () => api.licenses();
@@ -89,23 +91,30 @@ const thumbObserver = new IntersectionObserver((entries) => {
   }
 }, { root: $("thumbs"), rootMargin: "300px" });
 
-const drawThumb = guard(async (th) => {
+const drawThumb = drawing(async (th) => {
   if (th.version === version) return;
   const now = th.version = version;
   const i = +th.el.dataset.i;
   const png = await api.render(i, THUMB / pages[i].width * devicePixelRatio);
-  if (th.version !== now) return;
+  if (th.version !== now || thumbs[i] !== th) return;
   const old = th.img.src;
   th.img.src = URL.createObjectURL(new Blob([png], { type: "image/png" }));
   if (old) URL.revokeObjectURL(old);
 });
 
+let sideOpen = false; // panel açık mı; başlangıç sayfasında yine de görünmez
+function resetThumbs() {
+  thumbObserver.disconnect();
+  for (const th of thumbs) if (th.img.src) URL.revokeObjectURL(th.img.src);
+  thumbs = [];
+  $("thumbs").replaceChildren();
+}
+
 function buildThumbs() {
   if ($("side").hidden) return;
   picked = new Set([...picked].filter((i) => i < pages.length));
   if (thumbs.length !== pages.length) {
-    thumbObserver.disconnect();
-    for (const th of thumbs) if (th.img.src) URL.revokeObjectURL(th.img.src);
+    resetThumbs();
     thumbs = pages.map((_, i) => {
       const el = document.createElement("div");
       el.className = "thumb";
@@ -177,8 +186,9 @@ document.addEventListener("mouseup", guard(async (e) => {
 const pickedPages = () => (picked.size ? [...picked].sort((a, b) => a - b) : [currentPage()]);
 
 $("pages").onclick = act(() => {
-  $("side").hidden = !$("side").hidden;
-  $("pages").setAttribute("aria-pressed", !$("side").hidden);
+  sideOpen = !sideOpen;
+  $("side").hidden = !sideOpen;
+  $("pages").setAttribute("aria-pressed", sideOpen);
   buildThumbs();
 });
 $("pgLeft").onclick = act(async () => apply(await api.rotatePages(pickedPages(), -90)));
@@ -226,15 +236,15 @@ function documentChanged() {
 
 $("recoverDialog").addEventListener("cancel", (e) => e.preventDefault());
 guard(async () => {
-  const { file, recover, ...rest } = await api.boot();
+  const { files, recover, ...rest } = await api.boot();
   fillChoices(rest);
   applySettings(rest);
-  if (recover) {
-    $("recoverText").textContent = t("recover.text", { name: recover.name, time: new Date(recover.time).toLocaleString(rest.settings.lang) });
-    if (await ask("recoverDialog") === "yes") {
-      const doc = await withPassword((password) => api.restore(password));
-      if (doc) return show(doc);
-    } else await api.dropBackup();
+  drawTabs();
+  if (recover.length) {
+    $("recoverText").textContent = t("recover.text", { name: recover.map((r) => r.name).join(", "), time: new Date(recover.at(-1).time).toLocaleString(rest.settings.lang) });
+    if (await ask("recoverDialog") === "yes") restoreTabs(recover);
+    else await api.dropBackups();
   }
-  if (file) await open(file);
+  if (files.length) openFiles(files);
+  checkUpdate();
 })();

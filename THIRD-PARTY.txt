@@ -1,4 +1,4 @@
-PDF Editor 2.1.2
+PDF Editor 2.2.0
 Copyright (C) 2026 PDF Editor authors
 
 This program is free software: you can redistribute it and/or modify it under

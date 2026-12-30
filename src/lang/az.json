@@ -250,5 +250,14 @@
  "err.excel": "Bu Excel faylı oxunmadı. Faylı .xlsx kimi saxlayıb yenidən yoxlayın.",
  "err.excelMatch": "Bu Excel faylındakı sütunlar PDF-dəki qiymət cədvəli ilə uyğun gəlmədi. Əvvəlcə qiymətləri bu PDF-dən Excel-ə köçürün.",
  "err.fieldLocked": "Bu forma sahəsi doldurulmağa bağlıdır.",
- "err.sameFile": "Kiçik variant açıq faylın üzərinə yazıla bilməz. Başqa ad seçin."
+ "err.sameFile": "Kiçik variant açıq faylın üzərinə yazıla bilməz. Başqa ad seçin.",
+ "order.front": "Önə gətir",
+ "order.back": "Arxaya göndər",
+ "ink": "Fonu şəffaf",
+ "ink.tip": "Ağ yerlər altını örtmür; imza və möhür əsl mürəkkəb kimi görünür",
+ "tab.new": "Yeni vərəq",
+ "update.text": "PDF Editor {v} çıxdı.",
+ "update.get": "Yüklə",
+ "update.setting": "Yeni versiya çıxanda xəbər ver",
+ "err.openFile": "Bu fayl proqramda açıqdır. Başqa ad seçin."
 }

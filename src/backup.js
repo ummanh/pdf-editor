@@ -3,11 +3,21 @@ import fs from "node:fs";
 import path from "node:path";
 
 export class Backup {
-  constructor(dir, delay = 4000) {
-    this.pdf = path.join(dir, "backup.pdf");
-    this.info = path.join(dir, "backup.json");
+  constructor(dir, delay = 4000, name = "backup") {
+    this.name = name;
+    this.pdf = path.join(dir, `${name}.pdf`);
+    this.info = path.join(dir, `${name}.json`);
     this.delay = delay;
     this.timer = null;
+  }
+
+  /** Klasördeki bütün yedekler, eskiden yeniye: {name, file, fresh, time} */
+  static list(dir) {
+    return fs.readdirSync(dir).flatMap((f) => {
+      const [, name] = /^(backup(?:-[a-z0-9-]+)?)\.json$/.exec(f) ?? [];
+      const info = name && new Backup(dir, 0, name).find();
+      return info?.file ? [{ ...info, name }] : [];
+    }).sort((a, b) => a.time - b.time);
   }
 
   /** Son değişiklikten birkaç saniye sonra yazar. info: {file, fresh}; make(): PDF baytları */

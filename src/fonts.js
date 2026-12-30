@@ -52,7 +52,8 @@ function readNames(file) {
           const raw = Buffer.from(t.subarray(start, start + t.readUInt16BE(p + 8)));
           const value = platform === 3 ? raw.swap16().toString("utf16le") : raw.toString("latin1");
           if (id === 6) psName ||= value;
-          names.add(normalizeName(value));
+          // "Arial Полужирный Курсив" gibi adlardan geriye yalnızca "arial" kalır ve düz Arial'ın yerine geçerdi
+          if (/^[\x20-\x7e]+$/.test(value)) names.add(normalizeName(value));
         }
       }
       return { names, psName };

@@ -1,7 +1,7 @@
 {
   "name": "pdf-editor",
   "productName": "PDF Editor",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "Kolay PDF düzenleyici",
   "type": "module",
   "main": "src/main.js",

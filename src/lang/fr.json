@@ -250,5 +250,14 @@
  "err.excel": "Ce fichier Excel n'a pas pu être lu. Enregistrez-le au format .xlsx et réessayez.",
  "err.excelMatch": "Les colonnes de ce fichier Excel ne correspondent pas au tableau de prix du PDF. Exportez d'abord les prix depuis ce PDF.",
  "err.fieldLocked": "Ce champ de formulaire est verrouillé.",
- "err.sameFile": "La version réduite ne peut pas remplacer le fichier ouvert. Choisissez un autre nom."
+ "err.sameFile": "La version réduite ne peut pas remplacer le fichier ouvert. Choisissez un autre nom.",
+ "order.front": "Mettre au premier plan",
+ "order.back": "Mettre à l'arrière-plan",
+ "ink": "Fond transparent",
+ "ink.tip": "Les zones blanches ne cachent rien ; signature et tampon ressemblent à de la vraie encre",
+ "tab.new": "Nouvel onglet",
+ "update.text": "PDF Editor {v} est disponible.",
+ "update.get": "Télécharger",
+ "update.setting": "Me prévenir d'une nouvelle version",
+ "err.openFile": "Ce fichier est ouvert dans le programme. Choisissez un autre nom."
 }

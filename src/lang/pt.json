@@ -250,5 +250,14 @@
  "err.excel": "Não foi possível ler este arquivo do Excel. Salve-o como .xlsx e tente novamente.",
  "err.excelMatch": "As colunas deste arquivo do Excel não correspondem à tabela de preços do PDF. Primeiro exporte os preços deste PDF.",
  "err.fieldLocked": "Este campo de formulário está bloqueado.",
- "err.sameFile": "A versão reduzida não pode substituir o arquivo aberto. Escolha outro nome."
+ "err.sameFile": "A versão reduzida não pode substituir o arquivo aberto. Escolha outro nome.",
+ "order.front": "Trazer para a frente",
+ "order.back": "Enviar para trás",
+ "ink": "Fundo transparente",
+ "ink.tip": "As áreas brancas não tapam o que está por baixo; assinatura e carimbo parecem tinta real",
+ "tab.new": "Novo separador",
+ "update.text": "PDF Editor {v} está disponível.",
+ "update.get": "Transferir",
+ "update.setting": "Avisar quando houver uma nova versão",
+ "err.openFile": "Este ficheiro está aberto no programa. Escolha outro nome."
 }

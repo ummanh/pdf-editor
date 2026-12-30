@@ -250,5 +250,14 @@
  "err.excel": "Impossibile leggere questo file Excel. Salvalo come .xlsx e riprova.",
  "err.excelMatch": "Le colonne di questo file Excel non corrispondono alla tabella dei prezzi del PDF. Esporta prima i prezzi da questo PDF.",
  "err.fieldLocked": "Questo campo modulo è bloccato.",
- "err.sameFile": "La versione ridotta non può sostituire il file aperto. Scegli un altro nome."
+ "err.sameFile": "La versione ridotta non può sostituire il file aperto. Scegli un altro nome.",
+ "order.front": "Porta in primo piano",
+ "order.back": "Porta in fondo",
+ "ink": "Sfondo trasparente",
+ "ink.tip": "Le zone bianche non coprono ciò che sta sotto; firma e timbro sembrano vero inchiostro",
+ "tab.new": "Nuova scheda",
+ "update.text": "PDF Editor {v} è disponibile.",
+ "update.get": "Scarica",
+ "update.setting": "Avvisami quando esce una nuova versione",
+ "err.openFile": "Questo file è aperto nel programma. Scegli un altro nome."
 }

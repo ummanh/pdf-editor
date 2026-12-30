@@ -1,6 +1,6 @@
 // PDF işlemleri: metni bulma, değiştirme, ekleme, geri alma, kaydetme.
 import * as mupdf from "mupdf";
-import { deleteImage, findImages, loadImage, mapRect, placeNewImage, replaceImage, transformImage } from "./content.js";
+import { deleteImage, findImages, loadImage, mapRect, orderImage, pageStream, placeNewImage, replaceImage, setInk, transformImage } from "./content.js";
 import { diffPage } from "./diff.js";
 import { UserError } from "./errors.js";
 import { findFonts, fontBytes, styleOf } from "./fonts.js";
@@ -9,6 +9,7 @@ import { MARK_FONT, clearMarks, drawImage, markKinds, opacityState, place, withO
 import { changePrice, hasPrice } from "./prices.js";
 import { planRow } from "./rows.js";
 import { addShape, annotations, deleteShapes, findShapes, moveShape } from "./shapes.js";
+import { scanStyles } from "./scan.js";
 import { compare, readTable, toCells } from "./sheet.js";
 import { LEVELS, imageSizes, shrinkImage } from "./shrink.js";
 
@@ -30,6 +31,7 @@ export class PdfEditor {
     this.password = null; // kaydederken konacak şifre
     this.#load(openChecked(bytes, password));
     if (password && this.doc.needsPasswordOriginally) this.password = password;
+    this.scanned = new Map(); // taranmış yazıların görüntüden bulunan biçimi
     this.markSaved();
   }
 
@@ -58,8 +60,17 @@ export class PdfEditor {
 
   /** Yedekten açılan belgenin özeti diskteki asıl dosyayla karşılaştırılır. */
   compareWith(bytes, password = null) {
-    this.original = new PdfEditor(bytes, password).original;
+    const other = new PdfEditor(bytes, password);
+    this.original = other.original;
     this.touched = null;
+    other.close();
+  }
+
+  /** Belge kapatılınca belleği bırakır; sonra kullanılmaz. */
+  close() {
+    this.doc.destroy();
+    this.undoStack = this.redoStack = [];
+    this.original = null;
   }
 
   /** Kaydedilmemiş yazı değişiklikleri: {texts: [{page, from, to}], added, removed} (eklenen ve silinen sayfa sayıları) */
@@ -195,11 +206,40 @@ export class PdfEditor {
     });
     st.destroy();
     flush();
+    this.#markHidden(page, segs);
     for (const s of segs) s.align = detectAlign(s, segs);
     // İpucu olmayan sütunlar sayfanın genel hizasını alır
     const count = (a) => segs.filter((s) => s.align === a).length;
     const usual = ["left", "center", "right"].reduce((m, a) => (count(a) > count(m) ? a : m));
     for (const s of segs) s.align ??= usual;
+    return segs;
+  }
+
+  /** Tarayıcının kendi eklediği görünmez yazı da tanınmış yazı sayılır; yazı tipi bilgisine güvenilmez. */
+  #markHidden(page, segs) {
+    if (!segs.some((s) => !s.ocr) || !/(^|\s)3\s+Tr\b/.test(pageStream(page))) return;
+    const spots = new Set();
+    const spot = (x, y) => `${Math.round(x * 4)},${Math.round(y * 4)}`;
+    const device = new mupdf.Device({ ignoreText: (text, ctm) => text.walk({
+      showGlyph: (_f, trm) => { const [, , , , x, y] = mupdf.Matrix.concat(trm, ctm); spots.add(spot(x, y)); },
+    }) });
+    page.runPageContents(device, mupdf.Matrix.identity);
+    device.close();
+    for (const s of segs) if (!s.ocr && spots.has(spot(...s.origin))) Object.assign(s, { ocr: true, font: OCR_FONT, bold: false, italic: false, serif: false, mono: false });
+  }
+
+  /** Tarayıcının yazılarına görüntüdeki biçimi verir: {font, bold, italic, size}. */
+  #withStyles(page, segs) {
+    const id = page.getObject().asIndirect();
+    const name = (s) => `${id}|${key(s)}`;
+    const raw = segs.filter((s) => s.ocr && s.font === OCR_FONT);
+    const fresh = raw.filter((s) => !this.scanned.has(name(s)));
+    if (fresh.length) scanStyles(page, fresh)?.forEach((style, i) => this.scanned.set(name(fresh[i]), style));
+    for (const s of raw) {
+      if (!this.scanned.has(name(s))) continue;
+      const { tag, size } = this.scanned.get(name(s));
+      Object.assign(s, { font: OCR_FONT + tag, size: size ?? s.size, ...styleOf(tag) });
+    }
     return segs;
   }
 
@@ -210,8 +250,8 @@ export class PdfEditor {
       // Form kutusunun içindeki yazı alanın kendisinden değiştirilir
       const free = (s) => !fields.some((f) => s.bbox[0] > f.bbox[0] - 2 && s.bbox[2] < f.bbox[2] + 2 && s.origin[1] > f.bbox[1] && s.origin[1] < f.bbox[3]);
       return {
-        texts: this.#segments(p).filter(free),
-        images: findImages(p).map(({ id, bbox }) => ({ id, bbox })),
+        texts: this.#withStyles(p, this.#segments(p)).filter(free),
+        images: findImages(p).map(({ id, bbox, target }) => ({ id, bbox, ink: !!target.ink })),
         shapes: findShapes(p), fields,
       };
     });
@@ -246,10 +286,19 @@ export class PdfEditor {
     this.deleteItems(index, { images: [id] });
   }
 
-  addImage(index, bytes, center, max) {
+  /** ink: imza ve kaşe gibi, beyazı altını kapatmasın */
+  addImage(index, bytes, center, max, ink = false) {
     let box;
-    this.#onPage(index, (page) => { box = placeNewImage(this.doc, page, bytes, center, max); });
+    this.#onPage(index, (page) => { box = placeNewImage(this.doc, page, bytes, center, max, ink); });
     return box;
+  }
+
+  setInk(index, id, on) {
+    this.#onPage(index, (page) => setInk(this.doc, page, this.#image(page, id), on));
+  }
+
+  orderImage(index, id, front) {
+    this.#onPage(index, (page) => orderImage(this.doc, page, this.#image(page, id), front));
   }
 
   addShape(index, type, from, to, style) {
@@ -344,7 +393,7 @@ export class PdfEditor {
    * copies: yerinde kalıp dy kadar aşağıya kopyalanacaklar. between: eski yazılar silinince, yenileri konmadan önce çalışır.
    */
   #editTexts(page, edits, copies = [], between = null) {
-    const segs = this.#segments(page);
+    const segs = this.#withStyles(page, this.#segments(page));
     if ([...edits, ...copies].some((e) => !segs[e.id])) throw new UserError("err.gone");
     this.#noRedactions(page);
     const glyphs = new Map();
@@ -366,7 +415,7 @@ export class PdfEditor {
         // Taranmış yazı resmin parçası: üstü kâğıt rengiyle kapatılıp gerçek yazı konur
         const [x0, y0, x1, y1] = seg.bbox;
         ops += this.#fill(page, [x0 - 1, y0, x1 + 1, y1], paper.back);
-        Object.assign(at, { font: "Arial", color: paper.ink, along: null });
+        Object.assign(at, { font: seg.font.includes("Serif") ? "Times New Roman" : seg.font.includes("Calibri") ? "Calibri" : "Arial", color: paper.ink, along: null });
       }
       if (text === undefined) ops += this.#compose(page, seg.text, at, glyphs.get(seg.font));
       else if (text.trim()) ops += this.#compose(page, text, { ...at, ...opts, ...(paper && opts?.color && opts.color.every((v, i) => Math.abs(v - seg.color[i]) < 0.01) ? { color: paper.ink } : {}), along: null }, glyphs.get(seg.font));
@@ -751,14 +800,18 @@ export class PdfEditor {
   #writeOcr(p, groups) {
     let ops = "";
     let count = 0;
-    for (const { text, bbox: [x0, y0, x1, y1] } of groups) {
+    const lines = groups.map(({ text, bbox: [x0, y0, x1, y1] }) => {
       // Yazı boyu harflerin kapladığı yükseklikten hesaplanır
       const deep = /[gjpqyçşğ,;()[\]$@/Q]/.test(text) ? 0.2 : 0;
       const tall = /[^a-zçşəı.,;:\-–_ ]|[bdfhklt]/.test(text) ? 0.72 : 0.53;
       const size = (y1 - y0) / (tall + deep);
+      return { text, size, origin: [x0, y1 - deep * size], width: x1 - x0, dir: [1, 0] };
+    });
+    // Biçim, görünmez yazının yazı tipi adında saklanır: PEdOCRSerif-Bold gibi
+    const styles = scanStyles(p, lines) ?? lines.map(() => ({ tag: "", size: null, drop: 0 }));
+    for (const [i, { text, ...at }] of lines.entries()) {
       const line = this.#compose(p, text, {
-        origin: [x0, y1 - deep * size], width: x1 - x0, dir: [1, 0], size, color: [0, 0, 0],
-        font: "Arial", bold: false, italic: false, align: "left", hidden: true,
+        ...at, origin: [at.origin[0], at.origin[1] + styles[i].drop], size: styles[i].size ?? at.size, color: [0, 0, 0], align: "left", hidden: OCR_FONT + (styles[i].tag || "-Plain"),
       });
       if (line) { ops += line; count++; }
     }
@@ -900,7 +953,7 @@ end`, {}));
   #compose(page, text, s, glyphs = null) {
     text = s.along ? text.replace(/\s/g, " ") : text.normalize("NFC").replace(/\s+/g, " ").trim();
     let entry;
-    if (s.hidden) [entry, text] = this.#ownFont(text, OCR_FONT);
+    if (s.hidden) [entry, text] = this.#ownFont(text, s.hidden);
     else if (s.mark) {
       const [own, left] = this.#ownFont(text, s.mark);
       if (left.length !== text.length) throw new UserError("err.font");
@@ -936,8 +989,13 @@ end`, {}));
     const name = `PEd${ref.asIndirect()}`;
     fonts.put(name, ref);
 
-    const mode = s.hidden ? ` 3 Tr ${num(s.width / width * 100)} Tz` : "";
-    return `q BT /${name} ${num(s.size)} Tf ${s.color.map(num).join(" ")} rg${mode} ${m.map(num).join(" ")} Tm [${tj}] TJ ET Q\n`;
+    // Görünmez yazı resimdeki genişliğe uydurulur. Az farkta harf aralığı, çok farkta harf genişliği değişir;
+    // ikincisinde okunan yazı boyu aynı kalsın diye boy da ters yönde ayarlanır
+    const ratio = s.width / width;
+    const loose = ratio > 0.9 && ratio < 1.12;
+    const mode = !s.hidden ? "" : loose ? ` 3 Tr ${num((s.width - width) / gids.length)} Tc` : ` 3 Tr ${num(ratio * ratio * 100)} Tz`;
+    const size = s.hidden && !loose ? s.size / ratio : s.size;
+    return `q BT /${name} ${num(size)} Tf ${s.color.map(num).join(" ")} rg${mode} ${m.map(num).join(" ")} Tm [${tj}] TJ ET Q\n`;
   }
 
   #append(page, ops) {
@@ -1053,8 +1111,8 @@ function removeLines(pix, least) {
 
 /** Taranmış yazının çevresindeki kâğıt ve mürekkep rengi. */
 function samplePaper(page, [x0, y0, x1, y1]) {
-  const m = mupdf.Matrix.scale(2, 2);
-  const pix = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [x0 - 1, y0, x1 + 1, y1].map((v, i) => (i < 2 ? Math.floor(v * 2) : Math.ceil(v * 2))), false);
+  const m = mupdf.Matrix.scale(4, 4);
+  const pix = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, [x0 - 1, y0, x1 + 1, y1].map((v, i) => (i < 2 ? Math.floor(v * 4) : Math.ceil(v * 4))), false);
   pix.clear(255);
   const dev = new mupdf.DrawDevice(m, pix);
   page.runPageContents(dev, mupdf.Matrix.identity);
@@ -1068,13 +1126,17 @@ function samplePaper(page, [x0, y0, x1, y1]) {
     for (let c = 0; c < 3; c++) b.sum[c] += px[i + c];
     bins.set(k, b);
   }
+  const back = [...bins.values()].reduce((a, b) => (b.n > a.n ? b : a));
+  const paper = back.sum.map((v) => v / back.n);
+  // Harflerin kenarı kâğıda karışıp açılır; mürekkebin rengi en koyu bölümünden alınır
+  const far = [];
+  for (let i = 0; i + 2 < px.length; i += 3) far.push([Math.hypot(px[i] - paper[0], px[i + 1] - paper[1], px[i + 2] - paper[2]), i]);
+  far.sort((a, b) => b[0] - a[0]);
+  const top = far[Math.floor(far.length * 0.004)]?.[0] ?? 0;
+  const dark = far.filter(([d]) => d >= top * 0.9 && d <= top * 1.15);
+  const ink = [0, 1, 2].map((c) => dark.reduce((n, [, i]) => n + px[i + c], 0) / Math.max(1, dark.length) / 255);
   pix.destroy();
-  const all = [...bins.values()].map((b) => ({ n: b.n, c: b.sum.map((v) => v / b.n / 255) }));
-  const back = all.reduce((a, b) => (b.n > a.n ? b : a)).c;
-  const far = (c) => Math.hypot(...c.map((v, i) => v - back[i]));
-  const least = px.length / 3 * 0.005;
-  const ink = all.filter((b) => b.n >= least).reduce((a, b) => (far(b.c) > far(a.c) ? b : a)).c;
-  return { back, ink: far(ink) < 0.2 ? [0, 0, 0] : ink };
+  return { back: paper.map((v) => v / 255), ink: top / 255 < 0.2 ? [0, 0, 0] : ink };
 }
 
 /** Belgede gömülü TrueType yazı tipinin bu sayfada kullanılan harfleri: {font, map, bold} ya da null. */

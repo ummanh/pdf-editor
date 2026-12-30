@@ -15,6 +15,22 @@ function alignShifts(items, how) {
   })[how]);
 }
 
+/** Seçili resmin sırası ve mürekkep görünümü; resmin yeri değişmez, sırası değişebilir. */
+const imageDo = (run) => act(async () => {
+  if (selected?.items[0]?.kind !== "image") return;
+  const { p, items: [image] } = selected;
+  apply(await run(pages.indexOf(p), image));
+  await reselect(p, [image]);
+});
+$("imgFront").onclick = imageDo((i, m) => api.orderImage(i, m.id, true));
+$("imgBack").onclick = imageDo((i, m) => api.orderImage(i, m.id, false));
+$("imgInk").onclick = imageDo((i, m) => api.setInk(i, m.id, !m.ink));
+/** Tek resim seçiliyken görünen düğmeler */
+function showImageTools(image) {
+  for (const id of ["imgFront", "imgBack", "imgInk"]) $(id).hidden = !image;
+  if (image) $("imgInk").setAttribute("aria-pressed", !!image.ink);
+}
+
 /** Pencerelerdeki dil ve para birimi listeleri */
 function fillLists(langs, currencies, lang) {
   $("ocrLangs").replaceChildren(...langs.map((l) => make("label", {}, make("input", { type: "checkbox", value: l.ocr }), ` ${l.name}`)));

@@ -1,7 +1,9 @@
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 contextBridge.exposeInMainWorld("bridge", {
-  call: (name, ...args) => ipcRenderer.invoke(name, ...args),
+  /** tab: işlemin yapılacağı belgenin numarası */
+  call: (name, tab, ...args) => ipcRenderer.invoke(name, tab, ...args),
   pathOf: (file) => webUtils.getPathForFile(file),
-  onOpenFile: (fn) => ipcRenderer.on("open-file", (_e, file) => fn(file)),
+  onOpenFiles: (fn) => ipcRenderer.on("open-files", (_e, files) => fn(files)),
+  onShowTab: (fn) => ipcRenderer.on("show-tab", (_e, tab) => fn(tab)),
   onProgress: (fn) => ipcRenderer.on("progress", (_e, ratio) => fn(ratio)),
 });

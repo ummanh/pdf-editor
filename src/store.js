@@ -10,7 +10,7 @@ export class Store {
   constructor(dir, locale) {
     this.dir = dir;
     const base = locale.toLowerCase().split("-")[0];
-    this.settings = { lang: LANGS.some((l) => l.id === base) ? base : "en", theme: "system", summary: true, ocr: null };
+    this.settings = { lang: LANGS.some((l) => l.id === base) ? base : "en", theme: "system", summary: true, updates: true, ocr: null };
     this.set(this.#read("settings.json", {}), false);
   }
 
@@ -29,6 +29,7 @@ export class Store {
     if (LANGS.some((l) => l.id === next.lang)) s.lang = next.lang;
     if (["system", "light", "dark"].includes(next.theme)) s.theme = next.theme;
     if (typeof next.summary === "boolean") s.summary = next.summary;
+    if (typeof next.updates === "boolean") s.updates = next.updates;
     if (Array.isArray(next.ocr)) s.ocr = OCR.filter((l) => next.ocr.includes(l));
     if (save) this.#write("settings.json", s);
   }

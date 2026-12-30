@@ -250,5 +250,14 @@
  "err.excel": "Nie udało się odczytać tego pliku Excela. Zapisz go jako .xlsx i spróbuj ponownie.",
  "err.excelMatch": "Kolumny w tym pliku Excela nie pasują do tabeli cen w PDF. Najpierw wyeksportuj ceny z tego pliku PDF.",
  "err.fieldLocked": "To pole formularza jest zablokowane.",
- "err.sameFile": "Mniejsza wersja nie może zastąpić otwartego pliku. Wybierz inną nazwę."
+ "err.sameFile": "Mniejsza wersja nie może zastąpić otwartego pliku. Wybierz inną nazwę.",
+ "order.front": "Przenieś na wierzch",
+ "order.back": "Przenieś na spód",
+ "ink": "Przezroczyste tło",
+ "ink.tip": "Białe miejsca nie zasłaniają tego, co pod spodem; podpis i pieczęć wyglądają jak prawdziwy tusz",
+ "tab.new": "Nowa karta",
+ "update.text": "Dostępny jest PDF Editor {v}.",
+ "update.get": "Pobierz",
+ "update.setting": "Powiadamiaj o nowej wersji",
+ "err.openFile": "Ten plik jest otwarty w programie. Wybierz inną nazwę."
 }

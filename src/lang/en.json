@@ -250,5 +250,14 @@
  "err.excel": "This Excel file couldn't be read. Save it as .xlsx and try again.",
  "err.excelMatch": "The columns in this Excel file don't match the price table in the PDF. Export the prices from this PDF first.",
  "err.fieldLocked": "This form field is locked.",
- "err.sameFile": "The smaller version can't replace the open file. Choose another name."
+ "err.sameFile": "The smaller version can't replace the open file. Choose another name.",
+ "order.front": "Bring to front",
+ "order.back": "Send to back",
+ "ink": "See-through",
+ "ink.tip": "White areas don't hide what is below; signatures and stamps look like real ink",
+ "tab.new": "New tab",
+ "update.text": "PDF Editor {v} is available.",
+ "update.get": "Download",
+ "update.setting": "Tell me when a new version is out",
+ "err.openFile": "This file is open in the app. Choose another name."
 }

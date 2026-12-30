@@ -1,14 +1,16 @@
 const $ = (id) => document.getElementById(id);
 let strings = {};
 const t = (key, params = {}) => (strings[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m);
-/** Ana programdaki işlemler: api.render(…), api.replace(…) */
-const api = new Proxy({}, {
-  get: (_, name) => async (...args) => {
-    const r = await bridge.call(name, ...args);
-    if (r.error) throw new Error(r.error);
-    return r.ok;
-  },
-});
+/** Sekmeler: {id: belgenin numarası (başlangıç sayfasında null), name, path, dirty, zoom, place} */
+const tabs = [{ id: null }];
+let current = tabs[0];
+async function bridgeCall(tab, name, ...args) {
+  const r = await bridge.call(name, tab, ...args);
+  if (r.error) throw new Error(r.error);
+  return r.ok;
+}
+/** Ekrandaki belgede ana programın işlemleri: api.render(…), api.replace(…) */
+const api = new Proxy({}, { get: (_, name) => (...args) => bridgeCall(current.id, name, ...args) });
 const view = $("view");
 const MAC = navigator.platform.startsWith("Mac");
 const PT = 96 / 72; // %100 yakınlaştırmada bir punto kaç piksel
@@ -42,11 +44,30 @@ function toast(text, error = false, action = null) {
   toastTimer = setTimeout(() => ($("toast").hidden = true), action ? 15000 : error ? 7000 : 3000);
 }
 
-const guard = (fn) => async (...args) => {
-  try { return await fn(...args); } catch (e) { toast(e.message.replace(/^Error: /, ""), true); }
+const running = new Set(); // süren işlemler; sekme değişmeden önce bitmeleri beklenir
+const guard = (fn) => (...args) => {
+  const job = (async () => {
+    try { return await fn(...args); } catch (e) { toast(e.message.replace(/^Error: /, ""), true); }
+  })();
+  running.add(job);
+  job.finally(() => running.delete(job));
+  return job;
+};
+/** Sayfa çizimi: beklenmez, belge bu sırada değiştiyse hatası gösterilmez. */
+const drawing = (fn) => async (...args) => {
+  const tab = current;
+  try { await fn(...args); } catch (e) { if (tab === current) toast(e.message, true); }
 };
 
+/** Sekmenin adını, düğmeleri ve pencere başlığını günceller. */
 function setState(s) {
+  const tab = tabs.find((x) => x.id === s.tab);
+  if (!tab) return;
+  const same = tab.name === s.name && tab.dirty === s.dirty && tab.path === s.path;
+  Object.assign(tab, { name: s.name, dirty: s.dirty, path: s.path });
+  if (!same) drawTabs();
+  if (tab !== current) return;
+  document.title = `${s.dirty ? "● " : ""}${s.name} – PDF Editor`;
   $("undo").disabled = !s.canUndo;
   $("redo").disabled = !s.canRedo;
   $("save").disabled = !s.dirty;
@@ -59,6 +80,7 @@ function setState(s) {
 /** Değişiklikten sonra düğmeleri, sayfaları ve görüntüyü yeniler. */
 function apply(s) {
   setState(s);
+  if (s.tab !== current.id) return;
   if (s.pages) setPages(s.pages);
   refresh();
 }
@@ -67,12 +89,12 @@ function setMode(m) {
   deselect();
   mode = m;
   for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === m);
-  const drawing = DRAW.includes(m);
+  const sketching = DRAW.includes(m);
   view.classList.toggle("editing", m === "edit");
   view.classList.toggle("adding", m === "add");
-  view.classList.toggle("drawing", drawing);
-  $("drawbar").hidden = !drawing;
-  if (!drawing) return;
+  view.classList.toggle("drawing", sketching);
+  $("drawbar").hidden = !sketching;
+  if (!sketching) return;
   $("drawColorBox").hidden = m === "cover";
   $("drawWidthBox").hidden = m === "cover" || m === "highlight";
   $("coverColor").hidden = m !== "cover";
@@ -89,15 +111,16 @@ const observer = new IntersectionObserver((entries) => {
   }
 }, { root: view, rootMargin: "600px" });
 
-const draw = guard(async (p) => {
+const draw = drawing(async (p) => {
   const i = pages.indexOf(p);
+  if (i < 0) return;
   const stamp = `${version}@${zoom}`;
   if (p.stamp === stamp) return;
   p.stamp = stamp;
   const [png, { texts, images, shapes, fields }] = await Promise.all([
     api.render(i, zoom * PT * devicePixelRatio), api.items(i),
   ]);
-  if (p.stamp !== stamp) return; // bu sırada belge veya yakınlaştırma değişti
+  if (p.stamp !== stamp || pages[i] !== p) return; // bu sırada belge veya yakınlaştırma değişti
   const url = URL.createObjectURL(new Blob([png], { type: "image/png" }));
   const old = p.img.src;
   p.img.src = url;
@@ -142,7 +165,7 @@ function setPages(list, fresh = false) {
   const top = view.scrollTop;
   observer.disconnect();
   for (const p of pages) if (p.img.src) URL.revokeObjectURL(p.img.src);
-  view.replaceChildren();
+  for (const p of pages) p.el.remove();
   pages = list.map(({ width, height }, i) => {
     const el = document.createElement("div");
     el.className = "page";
@@ -162,21 +185,6 @@ function setPages(list, fresh = false) {
   layout();
   pages.forEach((p) => observer.observe(p.el));
   view.scrollTop = fresh ? 0 : top;
-}
-
-function show(doc) {
-  if (!doc) return;
-  closeField();
-  deselect();
-  setState(doc);
-  setPages(doc.pages, true);
-  setMode("edit");
-  refresh();
-  api.items(0).then(({ texts, images }) => {
-    if (texts.length) return;
-    if (images.length) toast(t("ocr.offer"), false, { label: t("ocr"), run: () => $("ocr").click() });
-    else toast(t("none.text"), true);
-  }, () => {});
 }
 
 function openField(p, s, submit, mark = null) {
@@ -631,6 +639,7 @@ function select(p, items) {
   const one = items.length === 1 ? items[0] : null;
   if (one?.kind === "image") selected.items[0].el.innerHTML = '<div class="handle"></div>';
   $("imgReplace").hidden = one?.kind !== "image";
+  showImageTools(one?.kind === "image" ? one : null);
   $("arrange").hidden = !!one;
   $("selCount").hidden = !!one;
   $("selCount").textContent = t("sel.count", { n: items.length });
@@ -783,7 +792,7 @@ async function withPassword(call) {
   }
   return r;
 }
-const open = (file) => act(async () => show(await withPassword((password, same) => api.open(same ?? file, password))))();
+const open = (file) => (file ? openFiles([file]) : act(async () => { openFiles(await api.pickPdfs()); })());
 const save = act(async () => {
   if ($("save").disabled || !(await reviewChanges())) return;
   const s = await api.save();
@@ -843,6 +852,7 @@ document.addEventListener("keydown", (e) => {
     const by = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (by) { e.preventDefault(); return nudgeBy(...by); }
   }
+  if (e.key === "Tab" && e.ctrlKey) { e.preventDefault(); return stepTab(e.shiftKey ? -1 : 1); }
   if (active?.form && e.key === "Tab") { e.preventDefault(); return nextFormField(e.shiftKey); }
   if (active && e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); return commit(); }
   if (!(MAC ? e.metaKey : e.ctrlKey) || e.altKey) return;
@@ -850,7 +860,7 @@ document.addEventListener("keydown", (e) => {
   if ((active || typing) && ["z", "y", "a"].includes(key)) return; // kutu içinde olağan geri alma
   const run = {
     o: () => open(), s: () => (e.shiftKey ? saveAs() : save()), z: () => (e.shiftKey ? redo() : undo()), y: redo,
-    f: () => openFind(), p: () => print(), a: selectAll,
+    f: () => pages.length && openFind(), p: () => print(), t: () => newTab(), w: () => closeTab(), a: selectAll,
     "+": () => zoomBy(1.2), "=": () => zoomBy(1.2), "-": () => zoomBy(1 / 1.2),
     0: () => { zoom = 1; setZoom(); },
   }[key];
@@ -875,7 +885,7 @@ document.addEventListener("drop", (e) => {
   e.preventDefault();
   const f = e.dataTransfer.files[0];
   if (!f || document.querySelector("dialog[open]")) return;
-  if (!f.type.startsWith("image/")) return open(bridge.pathOf(f));
+  if (!f.type.startsWith("image/")) return openFiles([...e.dataTransfer.files].filter((x) => !x.type.startsWith("image/")).map((x) => bridge.pathOf(x)));
   if (!pages.length) return pdfFromImages([...e.dataTransfer.files]);
   const p = pages.find((x) => x.el.contains(e.target));
   if (p) act(() => insertImage(f, p, pointOn(p, e)))();
@@ -884,4 +894,3 @@ document.addEventListener("paste", (e) => {
   const f = [...e.clipboardData.files].find((x) => x.type.startsWith("image/"));
   if (f && pages.length && !active && !document.querySelector("dialog[open]")) act(() => insertImage(f))();
 });
-bridge.onOpenFile((file) => { if (!document.querySelector("dialog[open]")) open(file); });

@@ -250,5 +250,14 @@
  "err.excel": "Bu Excel dosyası okunamadı. Dosyayı .xlsx olarak kaydedip tekrar deneyin.",
  "err.excelMatch": "Bu Excel dosyasındaki sütunlar PDF'teki fiyat tablosuyla eşleşmedi. Önce fiyatları bu PDF'ten Excel'e aktarın.",
  "err.fieldLocked": "Bu form alanı doldurmaya kapalı.",
- "err.sameFile": "Küçük hali açık dosyanın üzerine yazılamaz. Başka bir ad seçin."
+ "err.sameFile": "Küçük hali açık dosyanın üzerine yazılamaz. Başka bir ad seçin.",
+ "order.front": "Öne getir",
+ "order.back": "Arkaya gönder",
+ "ink": "Zemini saydam",
+ "ink.tip": "Beyaz yerleri altını kapatmaz; imza ve mühür gerçek mürekkep gibi görünür",
+ "tab.new": "Yeni sekme",
+ "update.text": "PDF Editor {v} çıktı.",
+ "update.get": "İndir",
+ "update.setting": "Yeni sürüm çıkınca haber ver",
+ "err.openFile": "Bu dosya programda açık. Başka bir ad seçin."
 }

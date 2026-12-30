@@ -93,11 +93,13 @@ function editPlist(xml) {
 const NOTE = `PDF Editor ${pkg.version} - Mac kurulumu
 
 1. "PDF Editor" uygulamasını Uygulamalar (Applications) klasörüne sürükleyin.
-2. Terminal'i açın, şu satırı yapıştırıp Enter'a basın (yalnızca ilk kurulumda):
+2. Terminal'i açın, şu satırı yapıştırıp Enter'a basın (her kurulumdan ve güncellemeden sonra):
 
 xattr -cr "/Applications/PDF Editor.app" && codesign --force --deep --sign - "/Applications/PDF Editor.app"
 
 3. PDF Editor'ı açın.
+
+Güncelleme: Önce PDF Editor'dan çıkın (Cmd+Q). 1. adımda "Değiştir"i seçin, sonra 2. adımı yineleyin. Ayarlarınız kalır.
 
 2. adım neden gerekli: Uygulama Apple'ın ücretli geliştirici imzasını taşımıyor.
 Bu satır yalnızca bu uygulamanın indirme işaretini kaldırır ve onu sizin Mac'inizde imzalar.
@@ -107,8 +109,10 @@ Bu satır yalnızca bu uygulamanın indirme işaretini kaldırır ve onu sizin M
 PDF Editor ${pkg.version} - Installing on a Mac
 
 1. Drag "PDF Editor" into the Applications folder.
-2. Open Terminal, paste the line above that starts with "xattr" and press Enter (first installation only).
+2. Open Terminal, paste the line above that starts with "xattr" and press Enter (after every installation and update).
 3. Open PDF Editor.
+
+Updating: quit PDF Editor first (Cmd+Q). Choose "Replace" in step 1, then repeat step 2. Your settings stay.
 
 Step 2 is needed because the app doesn't carry Apple's paid developer signature.
 The line only removes this app's download mark and signs it on your own Mac.

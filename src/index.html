@@ -8,6 +8,10 @@
 </head>
 <body>
 <header>
+  <div id="tabs" hidden>
+    <div id="tabList" role="tablist"></div>
+    <button id="tabAdd" data-tip="tab.new" data-key="Ctrl+T">＋</button>
+  </div>
   <div class="row">
     <button id="open" data-t="open" data-key="Ctrl+O"></button>
     <button id="save" data-t="save" data-key="Ctrl+S" disabled></button>
@@ -56,6 +60,11 @@
     </div>
   </div>
 </header>
+<div id="update" role="status" hidden>
+  <span id="updateText"></span>
+  <button id="updateGet" class="primary" data-t="update.get"></button>
+  <button id="updateClose" data-tip="close">✕</button>
+</div>
 <div id="work">
   <aside id="side" hidden>
     <div id="sideTools">
@@ -122,6 +131,9 @@
     <button data-arrange="bottom" data-tip="arr.bottom"><svg viewBox="0 0 16 16"><path d="M1 14h14M4 3v9h3V3zM9 6v6h3V6z"/></svg></button>
   </span>
   <button id="imgReplace" class="primary" data-t="img.replace"></button>
+  <button id="imgFront" data-t="order.front"></button>
+  <button id="imgBack" data-t="order.back"></button>
+  <button id="imgInk" class="toggle" data-t="ink" data-tip="ink.tip" aria-pressed="false"></button>
   <button id="selPrice" data-t="prices"></button>
   <button id="selDelete" data-t="delete" data-key="Delete"></button>
   <button id="selClose" data-t="close" data-key="Esc"></button>
@@ -194,6 +206,7 @@
   <label class="field"><span data-t="language"></span><select id="lang"></select></label>
   <label class="field"><span data-t="theme"></span><select id="theme"><option value="system" data-t="theme.system"></option><option value="light" data-t="theme.light"></option><option value="dark" data-t="theme.dark"></option></select></label>
   <label><input id="showChanges" type="checkbox"> <span data-t="changes.setting"></span></label>
+  <label><input id="showUpdates" type="checkbox"> <span data-t="update.setting"></span></label>
   <p class="hint"><span id="appVersion"></span> <span data-t="about"></span> <button type="button" id="licenses" data-t="licenses"></button></p>
   <menu><button class="primary" data-t="ok"></button></menu>
 </form></dialog>
@@ -279,6 +292,7 @@
 <script src="ui.js"></script>
 <script src="dialogs.js"></script>
 <script src="extra.js"></script>
+<script src="tabs.js"></script>
 <script src="tools.js"></script>
 </body>
 </html>

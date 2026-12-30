@@ -2,7 +2,7 @@
 
 # PDF Editor
 
-A free, easy PDF editor for Windows and Mac. It works offline: your files stay on your computer.
+A free, easy PDF editor for Windows and Mac. It works offline: your files stay on your computer. The only thing it asks the internet is the number of the latest version, and you can turn that off.
 
 [Türkçe](#türkçe)
 
@@ -11,7 +11,9 @@ A free, easy PDF editor for Windows and Mac. It works offline: your files stay o
 - Click a text or a price in the PDF and change it; move, add and delete texts, images and shapes with alignment guides
 - Change many prices at once (percent, amount, currency conversion) or update them from Excel
 - See old and new values before saving
-- Signature and stamp, form filling, watermark, logo and page numbers
+- Open many PDFs at once in tabs
+- Signatures and stamps that look like real ink and don't hide what is below; bring images to front or send them to back
+- Form filling, watermark, logo and page numbers
 - Rearrange, rotate, split and merge pages; PDF to JPG/PNG and images to PDF
 - Text recognition (OCR) for scanned pages, passwords, making files smaller, printing
 - 12 languages: Turkish, Azerbaijani, English, Russian, Ukrainian, Kazakh, German, French, Spanish, Italian, Portuguese, Polish
@@ -35,7 +37,6 @@ Open **Releases** on the right side of this page and download the file for your 
 3. Choose a language, click **Next**, choose a folder if you want, and click **Install**. Administrator rights are not needed.
 4. Open PDF Editor from the desktop or the Start menu.
 
-**Update:** run the new setup file; it installs over the old version and your settings stay.
 **Uninstall:** Windows Settings → Apps → PDF Editor → Uninstall. Your PDF files are not touched.
 
 ### Mac
@@ -50,7 +51,25 @@ Open **Releases** on the right side of this page and download the file for your 
    This is needed because the app doesn't carry Apple's paid developer signature. The line only removes this app's download mark and signs it on your own Mac.
 3. Open PDF Editor.
 
-The Mac version has not been tested on a real Mac yet. Please open an issue if something doesn't work.
+The Mac version has had little testing on real Macs. Please open an issue if something doesn't work.
+
+### Updating to a new version
+
+The program tells you when a new version is out (you can turn this off in **Settings**). You don't need to uninstall the old version. Your settings, signatures and stamps stay.
+
+**Windows**
+
+1. Save your work and close PDF Editor.
+2. Download the new `.exe` file from **Releases** and run it. It installs over the old version.
+
+**Mac**
+
+1. Save your work and quit PDF Editor (⌘Q).
+2. Download the new zip for your Mac from **Releases** and open it.
+3. Drag **PDF Editor** into the **Applications** folder and choose **Replace**.
+4. Run the Terminal line from step 2 above again. It is needed after every update.
+
+The phone version updates itself.
 
 ### Phone (Android and iPhone)
 
@@ -91,12 +110,14 @@ This project is not affiliated with Adobe or Artifex.
 
 ## Türkçe
 
-Windows ve Mac için ücretsiz, kolay bir PDF düzenleyici. İnternetsiz çalışır; dosyalarınız bilgisayarınızda kalır.
+Windows ve Mac için ücretsiz, kolay bir PDF düzenleyici. İnternetsiz çalışır; dosyalarınız bilgisayarınızda kalır. İnternete yalnızca son sürümün numarasını sorar, bunu da kapatabilirsiniz.
 
 - PDF'teki yazıya veya fiyata tıklayıp değiştirin; yazıları, resimleri ve şekilleri hizalama çizgileriyle taşıyın, ekleyin, silin
 - Fiyatları toplu değiştirin (yüzde, tutar, para birimi) veya Excel'den güncelleyin
 - Kaydetmeden önce eski ve yeni değerleri görün
-- İmza ve kaşe, form doldurma, filigran, logo ve sayfa numarası
+- Sekmelerle aynı anda birçok PDF açın
+- Gerçek mürekkep gibi duran, altını kapatmayan imza ve kaşe; resimleri öne getirme, arkaya gönderme
+- Form doldurma, filigran, logo ve sayfa numarası
 - Sayfaları sıralama, döndürme, ayırma ve birleştirme; PDF'ten JPG/PNG, resimlerden PDF
 - Taranmış sayfalarda yazı tanıma, parola, dosya küçültme, yazdırma
 - 12 dil
@@ -118,7 +139,7 @@ Bu sayfanın sağındaki **Releases** bölümünü açın ve bilgisayarınıza u
 3. Dili seçin, **İleri**'ye basın, isterseniz klasörü değiştirin ve **Kur**'a basın. Yönetici izni gerekmez.
 4. PDF Editor'ı masaüstünden veya Başlat menüsünden açın.
 
-Güncellemek için yeni kurulum dosyasını çalıştırın; ayarlarınız kalır. Kaldırmak için: Windows Ayarlar → Uygulamalar → PDF Editor → Kaldır. PDF dosyalarınıza dokunulmaz.
+Kaldırmak için: Windows Ayarlar → Uygulamalar → PDF Editor → Kaldır. PDF dosyalarınıza dokunulmaz.
 
 **Mac**
 
@@ -132,7 +153,25 @@ Güncellemek için yeni kurulum dosyasını çalıştırın; ayarlarınız kalı
    Uygulama Apple'ın ücretli geliştirici imzasını taşımadığı için gereklidir.
 3. PDF Editor'ı açın.
 
-Mac sürümü henüz gerçek bir Mac'te denenmedi. Sorun olursa bu sayfadaki **Issues** bölümüne yazın.
+Mac sürümü gerçek Mac'lerde az denendi. Sorun olursa bu sayfadaki **Issues** bölümüne yazın.
+
+### Yeni sürüme güncelleme
+
+Yeni sürüm çıkınca program haber verir (**Ayarlar**'dan kapatabilirsiniz). Eski sürümü kaldırmanız gerekmez. Ayarlarınız, imza ve kaşeleriniz kalır.
+
+**Windows**
+
+1. İşinizi kaydedip PDF Editor'ı kapatın.
+2. **Releases** bölümünden yeni `.exe` dosyasını indirip çalıştırın. Eskisinin üzerine kurulur.
+
+**Mac**
+
+1. İşinizi kaydedip PDF Editor'dan çıkın (⌘Q).
+2. **Releases** bölümünden Mac'inize uygun yeni zip dosyasını indirip açın.
+3. **PDF Editor**'ı **Uygulamalar** klasörüne sürükleyin ve **Değiştir**'i seçin.
+4. Yukarıdaki 2. adımda verilen Terminal satırını yeniden çalıştırın. Her güncellemeden sonra gerekir.
+
+Telefon sürümü kendiliğinden güncellenir.
 
 **Telefon (Android ve iPhone)**
 

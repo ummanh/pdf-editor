@@ -84,7 +84,7 @@ const handlers = {
   saved() { editor.markSaved(); dirty = false; return state(); },
   backup: () => editor.backup(),
   ...Object.fromEntries(["find", "priceColumns", "previewPrices", "changes", "marks"].map((name) => [name, (...args) => editor[name](...args)])),
-  ...Object.fromEntries(["replace", "addText", "placeImage", "replaceImage", "addImage", "addShape", "moveItems", "deleteItems", "cover", "tableRow",
+  ...Object.fromEntries(["replace", "addText", "placeImage", "replaceImage", "addImage", "orderImage", "setInk", "addShape", "moveItems", "deleteItems", "cover", "tableRow",
     "replaceText", "changePrices", "setPassword", "setTexts", "setField", "addMark", "removeMarks", "addOcr"].map((name) => [name, change(name)])),
   ...Object.fromEntries(["arrangePages", "rotatePages", "insertBlank", "insertPdf", "undo", "redo"].map((name) => [name, change(name, true)])),
 };

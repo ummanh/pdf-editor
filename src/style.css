@@ -29,6 +29,23 @@ button.primary:hover:not(:disabled) { background: var(--accent-hover); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 input[type=color] { width: 32px; height: 28px; padding: 1px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 
+/* Sekmeler */
+#tabs { display: flex; align-items: flex-end; gap: 4px; margin: -6px -12px 6px; padding: 6px 12px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+#tabList { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tab { display: flex; align-items: center; flex: 0 1 auto; width: 190px; min-width: 96px; height: 32px; margin-bottom: -1px; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; user-select: none; }
+.tab:hover { background: var(--hover); }
+.tab.now { background: var(--panel); border-color: var(--line); }
+.tab .name { flex: 1; min-width: 0; height: 100%; padding: 0 2px 0 10px; text-align: start; }
+.tab .name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab .name:hover:not(:disabled) { background: transparent; }
+.tab.now .name { font-weight: 600; }
+.tab.dirty .name span::before { content: "● "; color: var(--accent); }
+.tab .name:focus-visible { outline-offset: -3px; }
+.tab .close { flex-shrink: 0; width: 22px; height: 22px; margin-right: 6px; padding: 0; font-size: 11px; color: var(--soft); }
+#tabAdd { flex-shrink: 0; width: 28px; height: 28px; margin-bottom: 2px; padding: 0; }
+#update { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; padding: 5px 12px; background: var(--on); color: var(--on-text); border-bottom: 1px solid var(--line); flex-shrink: 0; }
+#update button { height: 28px; }
+
 #work { position: relative; flex: 1; display: flex; min-height: 0; }
 main { flex: 1; overflow: auto; padding: 20px 20px 80px; min-width: 0; }
 #empty { max-width: 420px; margin: 18vh auto 0; text-align: center; }

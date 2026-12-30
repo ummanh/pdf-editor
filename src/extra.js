@@ -5,6 +5,9 @@ function fillChoices({ langs, currencies, recent, settings, version }) {
   if (version) $("appVersion").textContent = `PDF Editor ${version}.`;
   $("lang").replaceChildren(...langs.map((l) => new Option(l.name, l.id)));
   fillLists(langs, currencies, settings.lang);
+  showRecent(recent);
+}
+function showRecent(recent) {
   $("recent").hidden = !recent.length;
   $("recentList").replaceChildren(...recent.map((r) => make("li", {},
     make("button", { type: "button", title: r.file, onclick: () => open(r.file) }, r.name, make("small", {}, r.folder)))));
@@ -114,7 +117,7 @@ const pdfFromImages = (files) => act(async () => {
   for (const f of files.filter((x) => x.type.startsWith("image/"))) list.push(await readImage(f));
   if (!list.length) return;
   const path = bridge.pathOf(files[0]);
-  show(await api.openImages(list, path ? path.replace(/[\\/][^\\/]*$/, "") : null));
+  addTab(await api.openImages(list, path ? path.replace(/[\\/][^\\/]*$/, "") : null));
 })();
 $("fromImages").onclick = $("fromImages2").onclick = () => { $("pagesFile").value = ""; $("pagesFile").click(); };
 $("pagesFile").onchange = () => pdfFromImages([...$("pagesFile").files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })));
